@@ -27,8 +27,8 @@ h1{margin-top:clamp(21px,3svh,44px);font-size:min(6.31vw,10.9svh,129px);line-hei
 .badgeLink{pointer-events:auto;position:absolute;left:24%;bottom:16%;padding:.78em 1.27em;display:flex;gap:.65em;align-items:center;background:#1413139c;color:#fff;border:1px solid #fff7;backdrop-filter:blur(12px);border-radius:9em;font-size:clamp(12px,.98vw,20px);transition:transform .35s;z-index:3}
 .footline,.end{height:var(--base);border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;text-transform:uppercase;font-weight:400;color:var(--fade);font-size:clamp(10px,.77vw,15px);letter-spacing:.065em}.footline a{display:flex;gap:.65em;align-items:center}.footline a span{font-size:1.6em}
 @media(prefers-reduced-motion:no-preference){
-.hello>*{animation:rise .82s cubic-bezier(.22,.85,.23,1) both}.hello h1{animation-delay:.09s}.hello .book{animation:arrive .94s .21s cubic-bezier(.21,.81,.23,1) both}.hello .actions{animation-delay:.38s}.art{animation:rise 1.1s cubic-bezier(.22,.8,.21,1) both}.cord{animation:swing 1.5s both}
-@keyframes rise{from{opacity:0;translate:0 35px}to{opacity:1;translate:0 0}}@keyframes arrive{from{opacity:0;rotate:-6deg;translate:0 50px}to{opacity:1;rotate:0deg;translate:0 0}}@keyframes swing{0%{rotate:-10deg}36%{rotate:5deg}68%{rotate:-2deg}100%{rotate:0deg}}}
+.hello>*{animation:rise .82s cubic-bezier(.22,.85,.23,1) both}.hello h1{animation-delay:.09s}.hello .book{animation:arrive .94s .21s cubic-bezier(.21,.81,.23,1) both}.hello .actions{animation-delay:.38s}.art{animation:rise 1.1s cubic-bezier(.22,.8,.21,1) both}
+@keyframes rise{from{opacity:0;translate:0 35px}to{opacity:1;translate:0 0}}@keyframes arrive{from{opacity:0;rotate:-6deg;translate:0 50px}to{opacity:1;rotate:0deg;translate:0 0}}}
 /* The corridor */
 .rail{position:relative;height:390svh;scroll-margin-top:calc(-1 * var(--head))}
 .hall{position:sticky;top:0;height:100svh;overflow:hidden;isolation:isolate;background:var(--room);--halo:203 142 60;--doorW:min(26svh,22vw);--floor:10svh}.wall{position:absolute;inset:0;background:radial-gradient(ellipse 44% 90% at var(--beam,33%) 52%,rgb(var(--halo)/.22),transparent),linear-gradient(180deg,#0001,transparent 48%,#16100e11);z-index:-2;transition:background-color .4s}.dark .wall{background:radial-gradient(ellipse 45% 85% at var(--beam,33%) 52%,rgb(var(--halo)/.16),transparent),linear-gradient(103deg,#1c211f,#131615)}
@@ -92,7 +92,7 @@ h1{font-size:min(11.5vw,7.15svh);margin-top:2.1svh}.book{width:min(86vw,55svh);m
 .doors{position:absolute;inset:0}
 [hidden]{display:none!important}
 .avatar img{top:-55%}
-.cord:before{position:absolute;content:'';top:-80px;height:81px;left:50%;width:2px;background:#a79476}
+.cord .pendant:before{position:absolute;content:'';top:-80px;height:81px;left:50%;width:2px;background:#a79476}
 .hall:focus,.room:focus{outline:none}
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
 @media(min-width:721px) and (min-aspect-ratio:801/1000){
@@ -604,14 +604,6 @@ h1,h2,.caption h3,.info h3{word-spacing:.052em}
 .transportLine:before{content:'';position:absolute;left:7%;top:50%;translate:0 -50%;width:2.5cqw;aspect-ratio:1;border-radius:50%;background:white}
 .titanium small{position:absolute;right:9cqw;bottom:13.7cqw;translate:0 50%;font-size:4.25cqw;line-height:1;letter-spacing:.01em;color:#f5f5f5;font-variant-numeric:tabular-nums}
 #card .kicker+.kicker{margin-top:.8em}
-@keyframes tug{
- 0%,49%,100%{translate:0 0}
- 10%{translate:0 4px}20%{translate:0 -6px}30%{translate:0 2.5px}39%{translate:0 -1px}
-}
-@media(prefers-reduced-motion:no-preference){
- .cord.hinting{animation:swing 1.5s both,tug 2.5s ease-in-out 4}
-}
-
 /* Narrow screens and touch devices. */
 @media(max-width:720px),(pointer:coarse) and (max-width:1024px){
  html{--safeT:env(safe-area-inset-top,0px);--safeB:env(safe-area-inset-bottom,0px);--x:max(5.8vw,env(safe-area-inset-left),env(safe-area-inset-right));--head:calc(clamp(50px,7.6svh,66px) + var(--safeT));--base:calc(clamp(40px,6.2svh,60px) + var(--safeB));-webkit-text-size-adjust:100%}
@@ -944,30 +936,151 @@ h1,h2,.caption h3,.info h3{word-spacing:.052em}
  .hero .footline>a:first-child{white-space:nowrap}
  .hero .footline>a:last-child{display:none}
 }
+
+/* Portrait mobile cover. All coordinates use the stable, safe viewport. */
+.phoneOnly,.nav .phoneCard,.hero .actions .phoneWrite,#menu .phoneClinic{display:none}
+@media(max-width:720px),(pointer:coarse) and (max-width:1024px){
+ .art .actor img.body,.avatar img{mask:none;-webkit-mask:none}
+ .matted .art .print,.matted .avatar:after{background:none}
+ .matted .art .print img,.matted .avatar img{opacity:1}
+ .art .print,.art .rim .point,.pages .turn{filter:none}
+ .art .rim .glow{display:none}
+ .art .rim .ember{filter:none;opacity:.76;stroke-width:12}
+ .art .rim{overflow:hidden}
+ .nav.scrolled,.nav.expanded{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--paper)}
+ .hero:after,.hall:after,.years:after{display:none}
+ .hall .door:not(.enter)[inert]{filter:none}
+}
+@media(max-width:720px) and (orientation:portrait){
+ html{--head:calc(clamp(52px,9.3svh,70px) + var(--safeT))}
+ .nav .clock,.hero .art .badgeLink,.hero .footline,.hero .role .spark,.hero .actions .primary{display:none}
+ .nav .toggle{flex-direction:row-reverse;font-size:14px}
+ #menu .phoneClinic{display:flex}
+ .nav.expanded #menu{padding-bottom:max(20px,var(--safeB))}
+ .cord{right:calc(9.8vw - 25px);height:calc(var(--head) - 2px)}
+ .cord img{width:24px;left:calc(50% - 11px);bottom:-20px}
+ .hero{
+  --veil:250 244 234;--brand:#944e2e;--ink:#271b15;--paper:#f8f1e6;
+  --avail:max(490px,100svh - var(--safeT) - var(--safeB));
+  --portrait:min(140vw,var(--avail)*.81);
+  --button:clamp(44px,min(13.85vw,7.61svh),60px);
+  --gap:clamp(14px,3.94svh,34px);
+  height:calc(var(--avail) + var(--safeT) + var(--safeB));min-height:0;
+  background:radial-gradient(ellipse at 62% 42%,#fffbf4,#f6eedf 66%)
+ }
+ .dark .hero{--veil:22 19 17;--brand:#e6b484;--ink:#faf3e8;--paper:#161311;background:radial-gradient(ellipse at 68% 46%,#382a21,#1c1815 61%,#13110f)}
+ .hero .splash{width:100%;height:var(--avail);margin-top:var(--safeT);padding:0;display:block}
+ .hero .splash .hello{position:absolute;inset:0;width:auto;height:auto;padding:0;display:block}
+ .hero .hello .role{position:absolute;left:var(--x);top:12.8%;color:var(--brand);font-size:clamp(13px,min(4.1vw,2.34svh),20px);font-weight:700;letter-spacing:-.035em;line-height:1.35}
+ .hero .hello h1{position:absolute;top:17.42%;left:var(--x);margin:0;font-size:min(16.41vw,var(--avail)*.09);line-height:.96;letter-spacing:-.061em}
+ .hero h1 .surname{display:block;color:var(--brand);font-weight:inherit}
+ .hero h1 span{display:none}
+ .creator.phoneOnly{line-height:1.2;display:block;font-weight:700;position:absolute;top:43.66%;left:var(--x);font-size:clamp(18px,min(5.9vw,3.25svh),30px);letter-spacing:-.05em}
+ .hero .hello .book{position:absolute;top:51%;left:5.38vw;width:min(49.75vw,32svh);aspect-ratio:3.3;margin:0;transform:rotate(-6deg)}
+ .hero .book .paper{font-size:15cqw;padding:1cqw 4cqw 1cqw 7cqw;letter-spacing:-.06em;color:#944e2e}
+ .hero .book .paper.wideLabel{font-size:9.25cqw;padding-left:4cqw;padding-bottom:4cqw}
+ .hero .book small{font-size:3.8cqw;right:4cqw;bottom:2.4cqw}
+ .hero .art{position:absolute;width:100%;height:100%;inset:0;overflow:hidden;pointer-events:none}
+ .hero .art:before{content:"";position:absolute;left:25%;top:35%;width:min(92.3vw,54svh);aspect-ratio:1;border-radius:50%;background:linear-gradient(130deg,#efd5af33,#cb885590);box-shadow:0 0 54px #c9894930}
+ .dark .hero .art:before{background:linear-gradient(130deg,#f4b97438,#a8612c7d);box-shadow:0 0 60px #d58d4126}
+ .hero .art .actor{width:var(--portrait);height:auto;left:calc(97.3% - var(--portrait)*.779);top:calc(35.4% - var(--portrait)*.23);transform:none;translate:none}
+ .hero .art .actor:before{content:none}
+ .hero .splash .art:after{mix-blend-mode:normal;content:"";display:block;position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(transparent 61%,rgb(var(--veil)/.086) 68%,rgb(var(--veil)/.44) 74%,rgb(var(--veil)) 82%)}
+ .hero .hello .actions{position:absolute;bottom:var(--gap);left:var(--x);right:var(--x);gap:min(2.55vw,14px);display:flex;align-items:center;flex-wrap:nowrap}
+ .hero .actions .btn{letter-spacing:-.035em;height:var(--button);min-height:44px;border-radius:80px;font-weight:700;padding:0}
+ .hero .actions .watch{flex:1;justify-content:flex-start;gap:min(3.32vw,16px);padding-left:calc(var(--button)*.13);background:var(--ink);color:var(--paper);font-size:clamp(12px,3.84vw,19px);border:0}
+ .hero .watch svg{order:-1;display:block;color:var(--ink);background:var(--paper);border-radius:50%;width:calc(var(--button)*.74);height:calc(var(--button)*.74);padding:calc(var(--button)*.225);flex:none}
+ .hero .actions .phoneWrite{display:flex;width:min(32vw,190px);gap:2.5vw;font-size:clamp(12px,3.6vw,18px);border:1px solid var(--line)}
+ .phoneWrite svg{width:16px;height:16px}
+ .hero .hiring{position:absolute;display:flex;justify-content:center;align-items:center;gap:10px;bottom:calc(var(--gap) + var(--button) + min(2.95svh,26px));width:100%;line-height:1.33;letter-spacing:-.02em;font-size:clamp(12px,3.46vw,17px);pointer-events:none}
+ .hero .hiring i{width:7px;height:7px;background:var(--brand);border-radius:50%;box-shadow:0 0 0 4px rgb(var(--pool)/.17)}
+ @media(max-height:610px){
+  .hero{--gap:14px;--button:44px}
+  .hero .hiring{bottom:72px}
+  .hero .actions .watch{font-size:min(3.8vw,16px)}
+ }
+}
+.flipLeaf{position:absolute;inset:0;transform-style:preserve-3d;transform-origin:50% 3%;pointer-events:none}
+
+@media(prefers-reduced-motion:no-preference){
+ .cord.hinting.waiting .pendant{transform:translateY(calc(-100% - 30px))}
+}
+/* Keep the switch live as the two page surfaces dissolve into each other. */
+::view-transition,::view-transition-group(*),::view-transition-image-pair(*),::view-transition-old(*),::view-transition-new(*){pointer-events:none}
+::view-transition-group(root){animation:none}
+::view-transition-new(root){
+ -webkit-mask:radial-gradient(closest-side,#000 68%,transparent 100%) center no-repeat;
+ mask:radial-gradient(closest-side,#000 68%,transparent 100%) center no-repeat;
+ animation:spreadLight .82s cubic-bezier(.36,.06,.26,1) both
+}
+@keyframes spreadLight{
+ from{-webkit-mask-size:1px 1px;mask-size:1px 1px}
+ to{-webkit-mask-size:var(--spread) var(--spread);mask-size:var(--spread) var(--spread)}
+}
+.cord{view-transition-name:lamp}
+.cord .pendant{position:absolute;inset:0;transform-origin:50% 0;pointer-events:none}
+.cord:after{content:'';position:absolute;inset:0 0 -22px}
+.cord.hinting:after,.cord.catching:after{bottom:-42px}
+::view-transition-group(lamp){animation:none}
+::view-transition-old(lamp){display:none}
+::view-transition-new(lamp){animation:none;mix-blend-mode:normal}
+.themeWash{position:fixed;inset:0;z-index:23;pointer-events:none}
+@media(max-width:720px) and (orientation:portrait){
+ .nav:not(.insideRoom) .phoneCard{
+  position:relative;isolation:isolate;overflow:hidden;flex:none;line-height:1.2;
+  display:flex;align-items:center;gap:clamp(7px,2.25vw,11px);
+  margin-right:max(43px,11.3vw);padding:0 clamp(11px,3.65vw,19px);
+  height:clamp(44px,6.75svh,52px);border-radius:99px;font-size:clamp(13px,3.94vw,17px);font-weight:700;
+  color:#fff9ef;background:linear-gradient(115deg,#a45632,#813d21);
+  box-shadow:inset 0 1px 1px #ffedd95c,inset 0 -1px 1px #3d190e47,0 4px 12px #77350f27;
+  transition:transform .2s ease
+ }
+ .dark .nav:not(.insideRoom) .phoneCard{
+  color:#27190f;background:linear-gradient(112deg,#f4cfa2,#e7ab74);
+  box-shadow:inset 0 1px 1px #fff3de91,inset 0 -1px 1px #71412966,0 4px 14px #130c0880
+ }
+ .phoneCard .ticket{width:clamp(25px,7.7vw,34px);height:auto;transform:rotate(-10deg);transition:transform .35s}
+ .phoneCard .ticket .metal{fill:url(#metalCard)}
+ .phoneCard .ticket .etch{fill:#66321d}
+ .dark .phoneCard .ticket .metal{fill:#392419}
+ .dark .phoneCard .ticket .etch{fill:#ffdbb0}
+ .phoneCard .exit{width:1.06em;height:1.06em;stroke-width:1.85}
+ .nav:not(.insideRoom) .phoneCard:active{transform:scale(.965)}
+ .phoneCard:active .ticket{transform:rotate(0) scale(1.09)}
+ .phoneCard .foil{
+  position:absolute;inset:0;pointer-events:none;transform:translateX(-100%);
+  background:linear-gradient(112deg,transparent 27%,#fff4cd36 42%,#fffbe46b 49%,#fffbea22 55%,transparent 69%)
+ }
+ .phoneCard .ticket{transform-origin:center}
+ #card[open]{transform-origin:62% 0;animation:unfoldCard .36s cubic-bezier(.18,.82,.26,1) both}
+ #card[open]::backdrop{animation:fadeGlass .28s ease both;backdrop-filter:none}
+ @keyframes unfoldCard{from{opacity:0;transform:translateY(-24px) scale(.9) rotate(-2deg)}to{opacity:1;transform:none}}
+ @keyframes fadeGlass{from{opacity:0}to{opacity:1}}
+}
 </style></head><body><div id="top"></div><header class="nav"><div class="wide">
 <a href="#video" class="back btn secondary"><svg viewBox="0 0 24 24" aria-hidden="true" class="arrow"><path d="M4 12h16M13 5l7 7-7 7"/></svg> К дверям</a>
 <button type="button" class="toggle" aria-controls="menu" aria-expanded="false">Меню <i></i></button>
-<nav id="menu" aria-label="Разделы сайта"><a href="#top">Главная</a><a href="#video">Проекты</a><a href="#alena">Alena Brooks</a><a href="#about">Опыт</a><a href="#process">Как я работаю</a><a href="#contact">Контакты</a></nav>
-<div class="clock"><span>Вьетнам</span><time></time><span class="day"></span></div>
+<nav id="menu" aria-label="Разделы сайта"><a href="#top">Главная</a><a href="#video">Проекты</a><a href="#alena">Alena Brooks</a><a href="#about">Опыт</a><a class="phoneClinic" href="#clinic">Опыт с клиниками</a><a href="#process">Как я работаю</a><a href="#contact">Контакты</a></nav>
+<button class="phoneCard" type="button" aria-haspopup="dialog" aria-controls="card"><svg class="ticket" viewBox="0 0 36 26" aria-hidden="true"><defs><linearGradient id="metalCard" x2=".78" y2="1"><stop stop-color="#fff9df"/><stop offset=".47" stop-color="#f8dbaf"/><stop offset="1" stop-color="#eeb777"/></linearGradient></defs><rect x="1" y="2" width="34" height="22" rx="4" class="metal"/><g class="etch"><circle cx="10.5" cy="10" r="3.1"/><path d="M5 18.5c0-6.3 11-6.3 11 0Z"/><rect x="19" y="9" width="11" height="1.9" rx=".95"/><rect x="19" y="14" width="8" height="1.9" rx=".95"/></g></svg>Моя визитка <svg class="exit" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5" fill="none" aria-hidden="true"><path d="M3 13L13 3M3 3H13V13"/></svg><span class="foil" aria-hidden="true"></span></button><div class="clock"><span>Вьетнам</span><time></time><span class="day"></span></div>
 </div></header>
-<button type="button" class="cord" title="Потяни, чтобы сменить свет" aria-label="Включить тёмную тему" aria-pressed="false"><i></i><img src="weight.webp" width="180" height="340" alt=""></button><main><section class="hero"><div class="wide splash">
+<button type="button" class="cord hinting waiting" title="Потяни, чтобы сменить свет" aria-label="Включить тёмную тему" aria-pressed="false"><span class="pendant"><i></i><img src="weight.webp" width="180" height="340" alt=""></span></button><main><section class="hero"><div class="wide splash">
 <div class="hello">
 <div class="role"><i class="spark"></i><span><strong>AI-креатор</strong> и <strong>видеомонтажёр</strong></span></div>
-<h1>Роман Скачков<span>Я создаю</span></h1>
+<h1>Роман <b class="surname" style="font-weight:inherit">Скачков</b><span>Я создаю</span></h1><div class="creator phoneOnly">Я создаю</div>
 <button class="book" type="button" aria-label="Листать блокнот. AI-видео, Reels, тизеры и нарезки интервью"><span class="spine"></span><span class="pages"></span><span class="wires"></span></button>
-<div class="actions"><a class="btn primary" href="#contact">Обсудить задачу <svg viewBox="0 0 24 24" aria-hidden="true" class="arrow"><path d="M4 12h16M13 5l7 7-7 7"/></svg></a><button type="button" class="btn secondary watch" aria-label="Смотреть работы, 5 роликов" aria-haspopup="dialog">Смотреть работы <svg aria-hidden="true" viewBox="0 0 14 16"><path d="M2 1L13 8 2 15Z" fill="currentColor"/></svg></button></div>
+<div class="hiring phoneOnly"><i></i>Ищу работу на полный день</div><div class="actions"><a class="btn primary" href="#contact">Обсудить задачу <svg viewBox="0 0 24 24" aria-hidden="true" class="arrow"><path d="M4 12h16M13 5l7 7-7 7"/></svg></a><button type="button" class="btn secondary watch" aria-label="Смотреть работы, 5 роликов" aria-haspopup="dialog">Смотреть работы <svg aria-hidden="true" viewBox="0 0 14 16"><path d="M2 1L13 8 2 15Z" fill="currentColor"/></svg></button><a class="btn phoneWrite" aria-label="Написать Роману в Telegram" href="https://t.me/sssskach" target="_blank" rel="noopener noreferrer">Написать <svg viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5" fill="none" aria-hidden="true"><path d="M3 13L13 3M3 3H13V13"/></svg></a></div>
 </div>
-<div class="art"><div class="actor"><div class="print"><img class="body" src="portrait.png?v=d69eb709" alt="Роман Скачков" width="2448" height="3264" fetchpriority="high"></div></div>
+<div class="art"><div class="actor"><div class="print"><picture><source media="(max-width:720px),(pointer:coarse) and (max-width:1024px)" srcset="portrait-mobile.webp"><img class="body" src="portrait.png?v=d69eb709" alt="Роман Скачков" width="2448" height="3264" fetchpriority="high"></picture></div></div>
 <button class="badgeLink" type="button" aria-haspopup="dialog">Моя визитка <span>↗</span></button>
 </div></div>
 <div class="wide footline"><a href="#clinic">Опыт с клиниками ↗</a><span>Ищу постоянную работу на полный день</span><a href="#video">К проектам <span>↓</span></a></div></section>
 <section id="video" class="rail"><div class="hall"><div class="wall"></div>
 <div class="galleryHead"><h2>Избранные <em>проекты</em></h2></div>
 <div class="doors"><a href="#interviews" class="door" data-room="0" aria-label="Открыть раздел «Интервью»">
- <div class="frame"><div class="portal"><div class="leaf"><img alt="" src="door0.webp" width="500" height="1200"><b>Интервью</b><i class="glint"></i></div></div></div></a><a href="#experts" class="door" data-room="1" aria-label="Открыть раздел «Экспертные видео»">
- <div class="frame"><div class="portal"><div class="leaf"><img alt="" src="door1.webp" width="500" height="1200"><b>Экспертные<br>видео</b><i class="glint"></i></div></div></div></a><a href="#news" class="door" data-room="2" aria-label="Открыть раздел «Игровые новости»">
- <div class="frame"><div class="portal"><div class="leaf"><img alt="" src="door2.webp" width="500" height="1200"><b>Игровые<br>новости</b><i class="glint"></i></div></div></div></a><a href="#alena" class="door" data-room="3" aria-label="Открыть раздел «Alena Brooks»">
- <div class="frame"><div class="portal"><div class="leaf"><img alt="" src="door3.webp" width="500" height="1200"><b>Alena<br>Brooks</b><i class="glint"></i></div></div></div></a></div>
+ <div class="frame"><div class="portal"><div class="leaf"><img loading="lazy" decoding="async" alt="" src="door0.webp" width="500" height="1200"><b>Интервью</b><i class="glint"></i></div></div></div></a><a href="#experts" class="door" data-room="1" aria-label="Открыть раздел «Экспертные видео»">
+ <div class="frame"><div class="portal"><div class="leaf"><img loading="lazy" decoding="async" alt="" src="door1.webp" width="500" height="1200"><b>Экспертные<br>видео</b><i class="glint"></i></div></div></div></a><a href="#news" class="door" data-room="2" aria-label="Открыть раздел «Игровые новости»">
+ <div class="frame"><div class="portal"><div class="leaf"><img loading="lazy" decoding="async" alt="" src="door2.webp" width="500" height="1200"><b>Игровые<br>новости</b><i class="glint"></i></div></div></div></a><a href="#alena" class="door" data-room="3" aria-label="Открыть раздел «Alena Brooks»">
+ <div class="frame"><div class="portal"><div class="leaf"><img loading="lazy" decoding="async" alt="" src="door3.webp" width="500" height="1200"><b>Alena<br>Brooks</b><i class="glint"></i></div></div></div></a></div>
 <div class="descriptions"><div class="info"><span class="tiny">04　/　04</span><h3>Интервью</h3><ul><li>Артемий Лебедев и Trofim Grann</li><li>Как я выбираю фрагменты интервью</li><li>Монтаж, графика и работа со звуком</li></ul><a href="#interviews" class="btn primary">Открыть <svg viewBox="0 0 24 24" aria-hidden="true" class="arrow"><path d="M4 12h16M13 5l7 7-7 7"/></svg></a></div><div class="info"><span class="tiny">03　/　04</span><h3>Экспертные видео</h3><ul><li>Как объяснить рецепт за 18 секунд</li><li>Что связывает доход и память</li><li>Два примера работы с экспертным контентом</li></ul><a href="#experts" class="btn primary">Открыть <svg viewBox="0 0 24 24" aria-hidden="true" class="arrow"><path d="M4 12h16M13 5l7 7-7 7"/></svg></a></div><div class="info"><span class="tiny">02　/　04</span><h3>Игровые новости</h3><ul><li>Почему фанаты GTA VI ждали четверг?</li><li>История одной теории за 16 секунд</li><li>Новостной ролик для Telegram</li></ul><a href="#news" class="btn primary">Открыть <svg viewBox="0 0 24 24" aria-hidden="true" class="arrow"><path d="M4 12h16M13 5l7 7-7 7"/></svg></a></div><div class="info"><span class="tiny">01　/　04</span><h3>Alena Brooks</h3><ul><li>Виртуальная героиня, которую я создал</li><li>2,3 млн просмотров на двух роликах</li><li>Как я тестировал разные версии одного сюжета</li></ul><a href="#alena" class="btn primary">Открыть <svg viewBox="0 0 24 24" aria-hidden="true" class="arrow"><path d="M4 12h16M13 5l7 7-7 7"/></svg></a></div></div>
 <div class="galleryNav"><button aria-label="Предыдущий раздел" class="prev"><svg viewBox="0 0 24 24" aria-hidden="true" class="arrow"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button><button class="all">Все двери</button><button aria-label="Следующий раздел" class="next"><svg viewBox="0 0 24 24" aria-hidden="true" class="arrow"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button></div>
 <div class="skirt"></div></div></section>
@@ -991,7 +1104,7 @@ h1,h2,.caption h3,.info h3{word-spacing:.052em}
 <p>Например, пациент откладывает визит к стоматологу, потому что боится процедуры. В таком случае я бы показал, <strong>как проходит приём</strong> и чего ожидать на каждом этапе.</p><div class="cutline">
  <div class="take"><button type="button" class="preview" aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3L17 10 6 17Z" fill="currentColor"/></svg>Цена хита</button><span><b>00:00</b> / 00:19</span></div>
  <div class="track">
-  <img alt="" src="img/track.webp" width="1280" height="228">
+  <img loading="lazy" decoding="async" alt="" src="img/track.webp" width="1280" height="228">
   <svg class="wave" viewBox="0 0 504 40" preserveAspectRatio="none" aria-hidden="true"><path d="M1 20v13m0 0V7M4 20v17m0 0V3M7 20v10m0 0V10M10 20v13m0 0V7M13 20v15m0 0V5M16 20v4m0 0V16M19 20v7m0 0V13M22 20v7m0 0V13M25 20v18m0 0V2M28 20v12m0 0V8M31 20v15m0 0V5M34 20v14m0 0V6M37 20v17m0 0V3M40 20v13m0 0V7M43 20v11m0 0V9M46 20v13m0 0V7M49 20v11m0 0V9M52 20v12m0 0V8M55 20v12m0 0V8M58 20v14m0 0V6M61 20v14m0 0V6M64 20v15m0 0V5M67 20v16m0 0V4M70 20v16m0 0V4M73 20v6m0 0V14M76 20v10m0 0V10M79 20v17m0 0V3M82 20v14m0 0V6M85 20v14m0 0V6M88 20v16m0 0V4M91 20v10m0 0V10M94 20v15m0 0V5M97 20v12m0 0V8M100 20v15m0 0V5M103 20v15m0 0V5M106 20v13m0 0V7M109 20v12m0 0V8M112 20v13m0 0V7M115 20v6m0 0V14M118 20v15m0 0V5M121 20v16m0 0V4M124 20v15m0 0V5M127 20v9m0 0V11M130 20v16m0 0V4M133 20v15m0 0V5M136 20v10m0 0V10M139 20v16m0 0V4M142 20v16m0 0V4M145 20v12m0 0V8M148 20v11m0 0V9M151 20v16m0 0V4M154 20v14m0 0V6M157 20v11m0 0V9M160 20v14m0 0V6M163 20v10m0 0V10M166 20v15m0 0V5M169 20v13m0 0V7M172 20v16m0 0V4M175 20v14m0 0V6M178 20v11m0 0V9M181 20v7m0 0V13M184 20v6m0 0V14M187 20v15m0 0V5M190 20v17m0 0V3M193 20v17m0 0V3M196 20v15m0 0V5M199 20v11m0 0V9M202 20v10m0 0V10M205 20v12m0 0V8M208 20v13m0 0V7M211 20v13m0 0V7M214 20v7m0 0V13M217 20v5m0 0V15M220 20v2m0 0V18M223 20v2m0 0V18M226 20v4m0 0V16M229 20v12m0 0V8M232 20v18m0 0V2M235 20v17m0 0V3M238 20v16m0 0V4M241 20v13m0 0V7M244 20v5m0 0V15M247 20v13m0 0V7M250 20v12m0 0V8M253 20v11m0 0V9M256 20v17m0 0V3M259 20v5m0 0V15M262 20v6m0 0V14M265 20v4m0 0V16M268 20v3m0 0V17M271 20v15m0 0V5M274 20v13m0 0V7M277 20v16m0 0V4M280 20v13m0 0V7M283 20v14m0 0V6M286 20v16m0 0V4M289 20v19m0 0V1M292 20v17m0 0V3M295 20v14m0 0V6M298 20v12m0 0V8M301 20v7m0 0V13M304 20v11m0 0V9M307 20v14m0 0V6M310 20v16m0 0V4M313 20v19m0 0V1M316 20v15m0 0V5M319 20v4m0 0V16M322 20v13m0 0V7M325 20v14m0 0V6M328 20v12m0 0V8M331 20v10m0 0V10M334 20v14m0 0V6M337 20v14m0 0V6M340 20v18m0 0V2M343 20v17m0 0V3M346 20v15m0 0V5M349 20v11m0 0V9M352 20v12m0 0V8M355 20v10m0 0V10M358 20v5m0 0V15M361 20v11m0 0V9M364 20v8m0 0V12M367 20v17m0 0V3M370 20v14m0 0V6M373 20v5m0 0V15M376 20v16m0 0V4M379 20v17m0 0V3M382 20v11m0 0V9M385 20v7m0 0V13M388 20v1m0 0V19M391 20v5m0 0V15M394 20v7m0 0V13M397 20v18m0 0V2M400 20v17m0 0V3M403 20v18m0 0V2M406 20v19m0 0V1M409 20v5m0 0V15M412 20v11m0 0V9M415 20v9m0 0V11M418 20v14m0 0V6M421 20v4m0 0V16M424 20v12m0 0V8M427 20v15m0 0V5M430 20v15m0 0V5M433 20v13m0 0V7M436 20v3m0 0V17M439 20v5m0 0V15M442 20v5m0 0V15M445 20v6m0 0V14M448 20v4m0 0V16M451 20v4m0 0V16M454 20v3m0 0V17M457 20v3m0 0V17M460 20v3m0 0V17M463 20v2m0 0V18M466 20v2m0 0V18M469 20v3m0 0V17M472 20v8m0 0V12M475 20v6m0 0V14M478 20v4m0 0V16M481 20v3m0 0V17M484 20v2m0 0V18M487 20v1m0 0V19M490 20v1m0 0V19M493 20v1m0 0V19M496 20v1m0 0V19M499 20v1m0 0V19M502 20v1m0 0V19" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
   <div class="needle"></div>
   <input type="range" min="0" max="18" step="0.1" value="0" aria-label="С какой секунды смотреть тизер «Цена хита»">
@@ -1030,8 +1143,8 @@ h1,h2,.caption h3,.info h3{word-spacing:.052em}
 </div><div class="end"><span>Роман Скачков</span><a href="#top">Наверх ↑</a></div></div></footer>
 <div class="work" hidden><section class="room" id="room-interviews" data-title="Интервью" hidden><div class="wide"><h2>Интервью</h2>
  <div class="stack"><article class="sample" style="--stack:0"><div class="brief"><div class="caption"><div class="category">Интервью · Цель — переходы</div><div class="sample-note">Работа для портфолио</div><h3>Зачем менять <i>название?</i></h3><p class="context">Артемий Лебедев в интервью Максиму Чиркову</p></div>
- <div class="description"><p class="decision">Когда Лебедев говорит, что название студии стало слишком узким, я сжимаю слово WebDesign курсором. Дальше показываю проекты студии, которые уже не связаны с созданием сайтов.</p><div class="micro"><a class="thin" href="https://www.artlebedev.ru/timeline/" target="_blank" rel="noopener noreferrer">Открыть архив студии ↗</a></div></div><nav class="timeline" aria-label="Проекты Студии Артемия Лебедева из ролика"><div class="eyebrow">Выберите проект из ролика</div><a href="https://www.artlebedev.ru/yandex/site8/" target="_blank" rel="noopener noreferrer"><time datetime="2003">2003</time><span>Главная «Яндекса»</span><span aria-hidden="true">↗</span></a><a href="https://www.artlebedev.ru/optimus/maximus/" target="_blank" rel="noopener noreferrer"><time datetime="2007">2007</time><span>Клавиатура «Оптимус Максимус»</span><span aria-hidden="true">↗</span></a><a href="https://www.artlebedev.ru/perm/logo/" target="_blank" rel="noopener noreferrer"><time datetime="2009">2009</time><span>Логотип Перми</span><span aria-hidden="true">↗</span></a></nav></div><div class="device"><button type="button" aria-label="Смотреть видео «Зачем менять название?»" class="player" data-video="studio" data-title="Зачем менять название?" aria-haspopup="dialog"><span aria-hidden="true" class="titanium"><i class="keys"></i><i class="island"></i><img alt="" src="img/studio1.webp"><i class="transportLine"></i><small>00:16</small></span><span class="badge"><svg viewBox="0 0 16 18" aria-hidden="true"><path d="M1 1 15 9 1 17Z" fill="currentColor"/></svg></span></button></div></article><article class="sample" style="--stack:1"><div class="brief"><div class="caption"><div class="category">Тизер интервью · Цель — переходы</div><h3>Цена <em>хита</em></h3><p class="context">Trofim Grann · MONO SHOW</p></div>
- <div class="description"><p class="decision">Соединил две реплики из разных частей интервью. Музыкант боится разлюбить музыку, но не ложится спать, пока не сыграет. На признании оставил только голос.</p><div class="micro"><a class="thin" href="https://www.youtube.com/watch?v=IeZE6mP3q04" target="_blank" rel="noopener noreferrer">Полное интервью ↗</a></div></div></div><div class="device"><button type="button" aria-label="Смотреть видео «Цена хита»" class="player" data-video="trofim" data-title="Цена хита" aria-haspopup="dialog"><span aria-hidden="true" class="titanium"><i class="keys"></i><i class="island"></i><img alt="" src="img/trofim1.webp"><i class="transportLine"></i><small>00:19</small></span><span class="badge"><svg viewBox="0 0 16 18" aria-hidden="true"><path d="M1 1 15 9 1 17Z" fill="currentColor"/></svg></span></button></div></article></div><details class="recutnotes"><summary>Материалы и источники</summary>
+ <div class="description"><p class="decision">Когда Лебедев говорит, что название студии стало слишком узким, я сжимаю слово WebDesign курсором. Дальше показываю проекты студии, которые уже не связаны с созданием сайтов.</p><div class="micro"><a class="thin" href="https://www.artlebedev.ru/timeline/" target="_blank" rel="noopener noreferrer">Открыть архив студии ↗</a></div></div><nav class="timeline" aria-label="Проекты Студии Артемия Лебедева из ролика"><div class="eyebrow">Выберите проект из ролика</div><a href="https://www.artlebedev.ru/yandex/site8/" target="_blank" rel="noopener noreferrer"><time datetime="2003">2003</time><span>Главная «Яндекса»</span><span aria-hidden="true">↗</span></a><a href="https://www.artlebedev.ru/optimus/maximus/" target="_blank" rel="noopener noreferrer"><time datetime="2007">2007</time><span>Клавиатура «Оптимус Максимус»</span><span aria-hidden="true">↗</span></a><a href="https://www.artlebedev.ru/perm/logo/" target="_blank" rel="noopener noreferrer"><time datetime="2009">2009</time><span>Логотип Перми</span><span aria-hidden="true">↗</span></a></nav></div><div class="device"><button type="button" aria-label="Смотреть видео «Зачем менять название?»" class="player" data-video="studio" data-title="Зачем менять название?" aria-haspopup="dialog"><span aria-hidden="true" class="titanium"><i class="keys"></i><i class="island"></i><img loading="lazy" decoding="async" alt="" src="img/studio1.webp"><i class="transportLine"></i><small>00:16</small></span><span class="badge"><svg viewBox="0 0 16 18" aria-hidden="true"><path d="M1 1 15 9 1 17Z" fill="currentColor"/></svg></span></button></div></article><article class="sample" style="--stack:1"><div class="brief"><div class="caption"><div class="category">Тизер интервью · Цель — переходы</div><h3>Цена <em>хита</em></h3><p class="context">Trofim Grann · MONO SHOW</p></div>
+ <div class="description"><p class="decision">Соединил две реплики из разных частей интервью. Музыкант боится разлюбить музыку, но не ложится спать, пока не сыграет. На признании оставил только голос.</p><div class="micro"><a class="thin" href="https://www.youtube.com/watch?v=IeZE6mP3q04" target="_blank" rel="noopener noreferrer">Полное интервью ↗</a></div></div></div><div class="device"><button type="button" aria-label="Смотреть видео «Цена хита»" class="player" data-video="trofim" data-title="Цена хита" aria-haspopup="dialog"><span aria-hidden="true" class="titanium"><i class="keys"></i><i class="island"></i><img loading="lazy" decoding="async" alt="" src="img/trofim1.webp"><i class="transportLine"></i><small>00:19</small></span><span class="badge"><svg viewBox="0 0 16 18" aria-hidden="true"><path d="M1 1 15 9 1 17Z" fill="currentColor"/></svg></span></button></div></article></div><details class="recutnotes"><summary>Материалы и источники</summary>
 <p>Интервью с Артемием Лебедевым и рецепт — самостоятельные работы для портфолио.</p>
 <p><b>Зачем менять название?</b> <a class="thin" href="https://commons.wikimedia.org/wiki/Special:Redirect/page/150125493" target="_blank" rel="noopener noreferrer">Интервью Максима Чиркова с Артемием Лебедевым ↗</a>, <a class="thin" href="https://creativecommons.org/licenses/by/3.0/deed.ru" target="_blank" rel="noopener noreferrer">CC BY 3.0 ↗</a>. Выбрал фрагменты, изменил кадрирование, добавил анимацию, звук и титры. В графике представлены стилизованные версии проектов. Источники — <a class="thin" href="https://www.artlebedev.ru/news/1998/" target="_blank" rel="noopener noreferrer">новости студии за 1998 год ↗</a> и <a class="thin" href="https://www.artlebedev.ru/timeline/" target="_blank" rel="noopener noreferrer">архив студии ↗</a>.</p>
 
@@ -1041,8 +1154,8 @@ h1,h2,.caption h3,.info h3{word-spacing:.052em}
 </details>
  <a class="nextRoom" href="#alena">Далее　 Alena Brooks <svg viewBox="0 0 24 24" aria-hidden="true" class="arrow"><path d="M4 12h16M13 5l7 7-7 7"/></svg></a></div></section><section class="room" id="room-experts" data-title="Экспертные видео" hidden><div class="wide"><h2>Экспертные видео</h2>
  <div class="stack"><article class="sample" style="--stack:0"><div class="brief"><div class="caption"><div class="category">Кулинария · Цель — сохранения</div><div class="sample-note">Работа для портфолио</div><h3>Утка <em>в майонезе?</em></h3><p class="context">Шеф-повар Леонид Могдалов · БЕЛТА</p></div>
- <div class="description"><p class="decision">Шеф начинает с того, что утку не стоит мариновать в майонезе. Пока он рассказывает о маринаде, я по очереди добавляю ингредиенты в тарелку с помощью анимации. В конце оставил список продуктов, чтобы зритель мог сохранить рецепт.</p><div class="micro">В финале — список покупок для сохранения.</div></div></div><div class="device"><button type="button" aria-label="Смотреть видео «Утка в майонезе?»" class="player" data-video="chef" data-title="Утка в майонезе?" aria-haspopup="dialog"><span aria-hidden="true" class="titanium"><i class="keys"></i><i class="island"></i><img alt="" src="img/chef1.webp"><i class="transportLine"></i><small>00:18</small></span><span class="badge"><svg viewBox="0 0 16 18" aria-hidden="true"><path d="M1 1 15 9 1 17Z" fill="currentColor"/></svg></span></button></div></article><article class="sample" style="--stack:1"><div class="brief"><div class="caption"><div class="category">Личный бренд · Цель — подписки</div><h3>Деньги <em>и память</em></h3><p class="context">Блог предпринимателя</p></div>
- <div class="description"><p class="decision">Пока герой рассказывает об исследовании, зритель видит, как меняется возраст его участников. Для этого я связал архивные кадры со шкалой времени. В середине ролика оставил короткую шутку с часами.</p><div class="micro"><a class="thin" href="https://www.ukdri.ac.uk/publications/persistent-financial-adversity-and-cognitive-aging-life-course-investigation" target="_blank" rel="noopener noreferrer">Исследование ↗</a></div></div></div><div class="device"><button type="button" aria-label="Смотреть видео «Деньги и память»" class="player" data-video="money" data-title="Деньги и память" aria-haspopup="dialog"><span aria-hidden="true" class="titanium"><i class="keys"></i><i class="island"></i><img alt="" src="img/money1.webp"><i class="transportLine"></i><small>00:27</small></span><span class="badge"><svg viewBox="0 0 16 18" aria-hidden="true"><path d="M1 1 15 9 1 17Z" fill="currentColor"/></svg></span></button></div></article></div><details class="recutnotes"><summary>Материалы и источники</summary>
+ <div class="description"><p class="decision">Шеф начинает с того, что утку не стоит мариновать в майонезе. Пока он рассказывает о маринаде, я по очереди добавляю ингредиенты в тарелку с помощью анимации. В конце оставил список продуктов, чтобы зритель мог сохранить рецепт.</p><div class="micro">В финале — список покупок для сохранения.</div></div></div><div class="device"><button type="button" aria-label="Смотреть видео «Утка в майонезе?»" class="player" data-video="chef" data-title="Утка в майонезе?" aria-haspopup="dialog"><span aria-hidden="true" class="titanium"><i class="keys"></i><i class="island"></i><img loading="lazy" decoding="async" alt="" src="img/chef1.webp"><i class="transportLine"></i><small>00:18</small></span><span class="badge"><svg viewBox="0 0 16 18" aria-hidden="true"><path d="M1 1 15 9 1 17Z" fill="currentColor"/></svg></span></button></div></article><article class="sample" style="--stack:1"><div class="brief"><div class="caption"><div class="category">Личный бренд · Цель — подписки</div><h3>Деньги <em>и память</em></h3><p class="context">Блог предпринимателя</p></div>
+ <div class="description"><p class="decision">Пока герой рассказывает об исследовании, зритель видит, как меняется возраст его участников. Для этого я связал архивные кадры со шкалой времени. В середине ролика оставил короткую шутку с часами.</p><div class="micro"><a class="thin" href="https://www.ukdri.ac.uk/publications/persistent-financial-adversity-and-cognitive-aging-life-course-investigation" target="_blank" rel="noopener noreferrer">Исследование ↗</a></div></div></div><div class="device"><button type="button" aria-label="Смотреть видео «Деньги и память»" class="player" data-video="money" data-title="Деньги и память" aria-haspopup="dialog"><span aria-hidden="true" class="titanium"><i class="keys"></i><i class="island"></i><img loading="lazy" decoding="async" alt="" src="img/money1.webp"><i class="transportLine"></i><small>00:27</small></span><span class="badge"><svg viewBox="0 0 16 18" aria-hidden="true"><path d="M1 1 15 9 1 17Z" fill="currentColor"/></svg></span></button></div></article></div><details class="recutnotes"><summary>Материалы и источники</summary>
 <p>Интервью с Артемием Лебедевым и рецепт — самостоятельные работы для портфолио.</p>
 <p><b>Зачем менять название?</b> <a class="thin" href="https://commons.wikimedia.org/wiki/Special:Redirect/page/150125493" target="_blank" rel="noopener noreferrer">Интервью Максима Чиркова с Артемием Лебедевым ↗</a>, <a class="thin" href="https://creativecommons.org/licenses/by/3.0/deed.ru" target="_blank" rel="noopener noreferrer">CC BY 3.0 ↗</a>. Выбрал фрагменты, изменил кадрирование, добавил анимацию, звук и титры. В графике представлены стилизованные версии проектов. Источники — <a class="thin" href="https://www.artlebedev.ru/news/1998/" target="_blank" rel="noopener noreferrer">новости студии за 1998 год ↗</a> и <a class="thin" href="https://www.artlebedev.ru/timeline/" target="_blank" rel="noopener noreferrer">архив студии ↗</a>.</p>
 
@@ -1052,15 +1165,15 @@ h1,h2,.caption h3,.info h3{word-spacing:.052em}
 </details>
  <a class="nextRoom" href="#interviews">Далее　 Интервью <svg viewBox="0 0 24 24" aria-hidden="true" class="arrow"><path d="M4 12h16M13 5l7 7-7 7"/></svg></a></div></section><section class="room" id="room-news" data-title="Игровые новости" hidden><div class="wide"><h2>Игровые новости</h2>
  <div class="stack"><article class="sample" style="--stack:0"><div class="brief"><div class="caption"><div class="category">Игровые новости · Цель — переходы</div><h3>Почему фанаты GTA VI ждали <em>четверг?</em></h3><p class="context">Новостной ролик для Telegram</p></div>
- <div class="description"><p class="decision">Фанаты GTA VI пытались вычислить дату выхода трейлера по предыдущим анонсам. Я собрал даты в календарь, чтобы за 16 секунд показать, откуда появилась эта теория.</p></div></div><div class="device"><button type="button" aria-label="Смотреть видео «Почему фанаты GTA VI ждали четверг?»" class="player" data-video="game" data-title="Почему фанаты GTA VI ждали четверг?" aria-haspopup="dialog"><span aria-hidden="true" class="titanium"><i class="keys"></i><i class="island"></i><img alt="" src="img/game1.webp"><i class="transportLine"></i><small>00:16</small></span><span class="badge"><svg viewBox="0 0 16 18" aria-hidden="true"><path d="M1 1 15 9 1 17Z" fill="currentColor"/></svg></span></button></div></article></div>
+ <div class="description"><p class="decision">Фанаты GTA VI пытались вычислить дату выхода трейлера по предыдущим анонсам. Я собрал даты в календарь, чтобы за 16 секунд показать, откуда появилась эта теория.</p></div></div><div class="device"><button type="button" aria-label="Смотреть видео «Почему фанаты GTA VI ждали четверг?»" class="player" data-video="game" data-title="Почему фанаты GTA VI ждали четверг?" aria-haspopup="dialog"><span aria-hidden="true" class="titanium"><i class="keys"></i><i class="island"></i><img loading="lazy" decoding="async" alt="" src="img/game1.webp"><i class="transportLine"></i><small>00:16</small></span><span class="badge"><svg viewBox="0 0 16 18" aria-hidden="true"><path d="M1 1 15 9 1 17Z" fill="currentColor"/></svg></span></button></div></article></div>
  <a class="nextRoom" href="#experts">Далее　 Экспертные видео <svg viewBox="0 0 24 24" aria-hidden="true" class="arrow"><path d="M4 12h16M13 5l7 7-7 7"/></svg></a></div></section><section class="room" id="room-alena" data-title="Alena Brooks" hidden><div class="wide"><h2>Alena Brooks</h2>
  <div class="casecopy"><div class="eyebrow"><a class="thin" href="https://www.instagram.com/itsalenabrooks/" target="_blank" rel="noopener noreferrer">Alena Brooks ↗</a> · Авторский AI-проект</div>
 <h2><em>2,3 млн</em> просмотров на двух роликах</h2>
 <div class="account-stats"><span><b>2,2 млн</b> просмотров за 30 дней</span><span><b>7 тыс.</b> подписчиков аккаунта</span></div><p class="smalllead">Alena Brooks — виртуальная девушка, которую я создал для англоязычного Instagram.</p>
-<p class="smalllead">Я сам придумываю сюжеты, работаю над внешностью и голосом героини, генерирую сцены и монтирую ролики. После публикации смотрю статистику и решаю, какие идеи стоит развивать дальше.</p><details><summary><span>Медсестра у Porsche</span><span>1,3 млн просмотров · 3 100 подписок с ролика</span></summary><div class="inside"><button type="button" aria-label="Смотреть видео «Медсестра у Porsche»" class="player" data-video="porsche" data-title="Медсестра у Porsche" aria-haspopup="dialog"><span aria-hidden="true" class="titanium"><i class="keys"></i><i class="island"></i><img alt="" src="img/porsche1.webp"><i class="transportLine"></i><small>00:14</small></span><span class="badge"><svg viewBox="0 0 16 18" aria-hidden="true"><path d="M1 1 15 9 1 17Z" fill="currentColor"/></svg></span></button><div><dl><div><dt>Завязка</dt><dd>Медсестра у окна Porsche. Титр «Достаточно перекиси?» помогает понять шутку с брызгами даже без звука.</dd></div><div><dt>Монтаж</dt><dd>На вопросе водителя сместил акцент на раскрытую ладонь. Жест передаёт его недоумение даже без звука.</dd></div><div><dt>Развязка</dt><dd>Алёна наклоняется к окну. После «И знаешь что?» оставил паузу и вдох, а последнюю реплику сделал почти шёпотом.</dd></div></dl><p class="extras">7 тыс. пересылок · 11 тыс. лайков</p><a class="thin" href="https://www.instagram.com/p/DfhfSejyXSd/" target="_blank" rel="noopener noreferrer">Открыть публикацию в Instagram ↗</a></div></div></details><details><summary><span>Световой меч в ток-шоу</span><span>1 млн просмотров · 2 100 подписок с ролика</span></summary><div class="inside"><button type="button" aria-label="Смотреть видео «Световой меч в ток-шоу»" class="player" data-video="sword" data-title="Световой меч в ток-шоу" aria-haspopup="dialog"><span aria-hidden="true" class="titanium"><i class="keys"></i><i class="island"></i><img alt="" src="img/sword1.webp"><i class="transportLine"></i><small>00:14</small></span><span class="badge"><svg viewBox="0 0 16 18" aria-hidden="true"><path d="M1 1 15 9 1 17Z" fill="currentColor"/></svg></span></button><div><p class="extras">40 тыс. пересылок · 10 тыс. лайков</p><a class="thin" href="https://www.instagram.com/p/Dejv6v8SbUV/" target="_blank" rel="noopener noreferrer">Открыть публикацию в Instagram ↗</a></div></div></details><details><summary><span>Один сюжет, три версии</span><span>Trial Reels · 1 млн просмотров · 1 800 подписок</span></summary><p>Один и тот же сюжет я опубликовал в трёх вариантах через Trial Reels. Так Instagram показал ролики людям, которые ещё не были подписаны на аккаунт.</p>
+<p class="smalllead">Я сам придумываю сюжеты, работаю над внешностью и голосом героини, генерирую сцены и монтирую ролики. После публикации смотрю статистику и решаю, какие идеи стоит развивать дальше.</p><details><summary><span>Медсестра у Porsche</span><span>1,3 млн просмотров · 3 100 подписок с ролика</span></summary><div class="inside"><button type="button" aria-label="Смотреть видео «Медсестра у Porsche»" class="player" data-video="porsche" data-title="Медсестра у Porsche" aria-haspopup="dialog"><span aria-hidden="true" class="titanium"><i class="keys"></i><i class="island"></i><img loading="lazy" decoding="async" alt="" src="img/porsche1.webp"><i class="transportLine"></i><small>00:14</small></span><span class="badge"><svg viewBox="0 0 16 18" aria-hidden="true"><path d="M1 1 15 9 1 17Z" fill="currentColor"/></svg></span></button><div><dl><div><dt>Завязка</dt><dd>Медсестра у окна Porsche. Титр «Достаточно перекиси?» помогает понять шутку с брызгами даже без звука.</dd></div><div><dt>Монтаж</dt><dd>На вопросе водителя сместил акцент на раскрытую ладонь. Жест передаёт его недоумение даже без звука.</dd></div><div><dt>Развязка</dt><dd>Алёна наклоняется к окну. После «И знаешь что?» оставил паузу и вдох, а последнюю реплику сделал почти шёпотом.</dd></div></dl><p class="extras">7 тыс. пересылок · 11 тыс. лайков</p><a class="thin" href="https://www.instagram.com/p/DfhfSejyXSd/" target="_blank" rel="noopener noreferrer">Открыть публикацию в Instagram ↗</a></div></div></details><details><summary><span>Световой меч в ток-шоу</span><span>1 млн просмотров · 2 100 подписок с ролика</span></summary><div class="inside"><button type="button" aria-label="Смотреть видео «Световой меч в ток-шоу»" class="player" data-video="sword" data-title="Световой меч в ток-шоу" aria-haspopup="dialog"><span aria-hidden="true" class="titanium"><i class="keys"></i><i class="island"></i><img loading="lazy" decoding="async" alt="" src="img/sword1.webp"><i class="transportLine"></i><small>00:14</small></span><span class="badge"><svg viewBox="0 0 16 18" aria-hidden="true"><path d="M1 1 15 9 1 17Z" fill="currentColor"/></svg></span></button><div><p class="extras">40 тыс. пересылок · 10 тыс. лайков</p><a class="thin" href="https://www.instagram.com/p/Dejv6v8SbUV/" target="_blank" rel="noopener noreferrer">Открыть публикацию в Instagram ↗</a></div></div></details><details><summary><span>Один сюжет, три версии</span><span>Trial Reels · 1 млн просмотров · 1 800 подписок</span></summary><p>Один и тот же сюжет я опубликовал в трёх вариантах через Trial Reels. Так Instagram показал ролики людям, которые ещё не были подписаны на аккаунт.</p>
 <p>Вторая версия набрала больше всего просмотров — 490 тысяч. Первая принесла больше всего подписчиков — 700. По числу подписок на тысячу просмотров выиграла третья версия.</p><div class="trials"><a class="thin" href="https://www.instagram.com/reel/DgNUFs0pIIE/" target="_blank" rel="noopener noreferrer">01 · 370 тыс. просмотров · 700 подписок ↗</a><a class="thin" href="https://www.instagram.com/reel/DgScyRHyXpx/" target="_blank" rel="noopener noreferrer">02 · 490 тыс. просмотров · 650 подписок ↗</a><a class="thin" href="https://www.instagram.com/reel/Dgh29ebB7Xx/" target="_blank" rel="noopener noreferrer">03 · 160 тыс. просмотров · 450 подписок ↗</a></div></details><p class="note">Источник — Instagram Insights. Показатели аккаунта и отдельных публикаций приведены раздельно. Эти показатели могут пересекаться.</p></div>
  <a class="nextRoom" href="#news">Далее　 Игровые новости <svg viewBox="0 0 24 24" aria-hidden="true" class="arrow"><path d="M4 12h16M13 5l7 7-7 7"/></svg></a></div></section></div>
-<dialog id="card" aria-label="Моя визитка"><button type="button" class="close" aria-label="Закрыть">×</button><div class="idcard"><div class="avatar"><img src="portrait.png?v=d69eb709" alt=""></div><div><h2>Роман Скачков</h2><span>AI-креатор и видеомонтажёр</span></div></div>
+<dialog id="card" aria-label="Моя визитка"><button type="button" class="close" aria-label="Закрыть">×</button><div class="idcard"><div class="avatar"><picture><source media="(max-width:720px),(pointer:coarse) and (max-width:1024px)" srcset="portrait-mobile.webp"><img src="portrait.png?v=d69eb709" alt=""></picture></div><div><h2>Роман Скачков</h2><span>AI-креатор и видеомонтажёр</span></div></div>
 <p class="kicker">Ищу <strong>постоянную удалённую работу</strong> на полный день. Готов работать по московскому времени. Рассматриваю и отдельные проекты.</p>
 <p class="kicker">Работаю с экспертами, клиниками и медиа. Могу собрать серию коротких роликов из часового интервью или создать видео с нуля, если у вас пока есть только идея.</p>
 <p class="kicker">Веду собственный AI-проект Alena Brooks. Два моих ролика набрали <strong>2,3 млн просмотров</strong> в Instagram.</p><div class="actions"><a class="btn primary telegram" href="https://t.me/sssskach" target="_blank" rel="noopener noreferrer">
@@ -1076,7 +1189,34 @@ h1,h2,.caption h3,.info h3{word-spacing:.052em}
 <script>const files={'studio': 'video/studio.mp4', 'game': 'video/game.mp4', 'chef': 'video/chef.mp4', 'money': 'video/money.mp4', 'trofim': 'video/trofim.mp4', 'porsche': 'video/porsche.mp4', 'sword': 'video/sword.mp4'};
 // Bend an inextensible sheet around the top rings. The unprinted reverse
 // crosses above the binding and drops behind the next page.
+const mobileSurface=matchMedia('(max-width:720px),(pointer:coarse) and (max-width:1024px)');
+
 function turnSheet(prev){
+ if(mobileSurface.matches){
+  // Turn two GPU-composited faces around the binding instead of drawing 120 strips per frame.
+  const next=pages.firstElementChild;
+  const sheet=document.createElement('span');
+  sheet.className='flipLeaf';
+  prev.replaceWith(sheet);
+  const back=document.createElement('span');
+  back.className='paper reverse';
+  back.style.background='linear-gradient(#d8c6a9,#fff9ee 70%,#e4d2b6)';
+  sheet.append(prev,back);
+  next.classList.add('revealed');
+
+  back.style.transform='rotateX(180deg) translateZ(.5px)';
+  back.style.transformOrigin='50% 50%';
+  const motion=sheet.animate([
+   {transform:'rotateX(0deg)',offset:0},
+   {transform:'rotateX(-25deg) skewX(-2deg)',offset:.22},
+   {transform:'rotateX(-110deg) skewX(-3deg)',offset:.55},
+   {transform:'rotateX(-176deg)',offset:.84,opacity:1},
+   {transform:'rotateX(-204deg)',opacity:0}
+  ],{duration:790,easing:'cubic-bezier(.33,.05,.32,1)',fill:'both'});
+  const finish=()=>{sheet.remove();next.classList.remove('revealed')};
+  motion.onfinish=motion.oncancel=finish;
+  return
+ }
  const W=1000,H=1000/4.15, pivot=H*.061;
  const canvas=document.createElement('canvas'), surface=document.createElement('canvas');
  const ratio=Math.min(1.65,Math.max(.85,pages.clientWidth*devicePixelRatio/W));
@@ -1155,7 +1295,7 @@ function tick(){
  $('.times small').hidden=vn>=ms
 }
 tick();setInterval(tick,10000);
-const nav=$('.nav'), toggle=$('.toggle'), cord=$('.cord');
+const nav=$('.nav'), toggle=$('.toggle'), cord=$('.cord'), pendant=$('.pendant');
 function menu(open){nav.classList.toggle('expanded',open);toggle.setAttribute('aria-expanded',open)}
 toggle.onclick=()=>menu(!nav.classList.contains('expanded'));
 document.addEventListener('click',e=>{if(!toggle.contains(e.target))menu(false)});
@@ -1169,19 +1309,58 @@ function theme(dark){
 try{theme(localStorage.getItem('cinema-light')==='off')}catch{}
 let start=null, pull=0;
 cord.onpointerdown=e=>{if(e.button!==0)return;start=e.clientY;cord.setPointerCapture(e.pointerId)};
-cord.onpointermove=e=>{if(start==null)return;pull=clamp((e.clientY-start)/82)*56;cord.style.translate='0 '+pull+'px'};
+cord.onpointermove=e=>{if(start==null)return;pull=clamp((e.clientY-start)/82)*56;pendant.style.translate='0 '+pull+'px'};
 function recoil(len){
- cord.style.translate='';pull=0;start=null;
- if(!reduce.matches)cord.animate([{translate:'0 '+len+'px'},{translate:'0 -11px',offset:.28},{translate:'0 5px',offset:.49},{translate:'0 -2px',offset:.73},{translate:'0 0'}],{duration:650,easing:'ease-out'})
+ pendant.style.translate='';pull=0;start=null;
+ if(!reduce.matches)pendant.animate([{translate:'0 '+len+'px'},{translate:'0 -11px',offset:.28},{translate:'0 5px',offset:.49},{translate:'0 -2px',offset:.73},{translate:'0 0'}],{duration:650,easing:'ease-out'})
 }
 cord.onpointercancel=()=>recoil(pull);
-cord.onclick=()=>{
- const dark=!root.classList.contains('dark');recoil(pull||25);
- if(!document.startViewTransition||reduce.matches){theme(dark);return}
- const r=cord.getBoundingClientRect(),x=r.left+r.width/2,y=r.bottom;
- const transition=document.startViewTransition(()=>theme(dark));
- transition.ready.then(()=>root.animate({clipPath:[0,Math.hypot(innerWidth,innerHeight)].map(n=>'circle('+n+'px at '+x+'px '+y+'px)')},{duration:640,easing:'cubic-bezier(.28,.06,.3,1)',pseudoElement:'::view-transition-new(root)'})).catch(()=>{})
-};
+let requestedDark=root.classList.contains('dark'), reveal, wash;
+function changeLight(dark){
+ requestedDark=dark;
+ if(reveal)return;
+ if(wash){wash.remove();wash=null}
+ if(reduce.matches){theme(dark);return}
+ const diameter=Math.ceil(Math.hypot(innerWidth,innerHeight)*1.5)+'px';
+ if(document.startViewTransition && CSS.supports('mask-image','radial-gradient(black,transparent)')){
+  root.style.setProperty('--spread',diameter);
+  const fx=document.startViewTransition(()=>theme(dark));
+  reveal=fx;
+  fx.finished.then(()=>{
+   reveal=null;
+   if(requestedDark!==dark)changeLight(requestedDark)
+  },()=>{reveal=null;theme(requestedDark)});
+  return
+ }
+ // Older mobile browsers: a soft wash covers the change, without copying the page.
+ const layer=document.createElement('div');
+ wash=layer;layer.className='themeWash';
+ layer.style.background='radial-gradient(circle '+diameter+' at center,'+(dark?'#161311':'#faf4ea')+' 34%,transparent 50%)';
+ document.body.append(layer);
+ const sweep=layer.animate([{transform:'scale(.001)'},{transform:'scale(1)'}],{duration:480,easing:'cubic-bezier(.32,0,.38,1)',fill:'both'});
+ sweep.onfinish=()=>{
+  if(wash!==layer)return;
+  theme(dark);
+  layer.animate([{opacity:1},{opacity:0}],{duration:300,fill:'both'}).onfinish=()=>{
+   layer.remove();if(wash===layer)wash=null
+  }
+ }
+}
+cord.onclick=()=>{recoil(pull||20);changeLight(!requestedDark)};
+
+// A root snapshot can temporarily retarget taps to <html>. Preserve a second pull.
+let repeatPointer=null;
+root.addEventListener('pointerdown',e=>{
+ if(!reveal||e.target!==root||!e.isPrimary||e.button!==0)return;
+ const box=cord.getBoundingClientRect();
+ if(e.clientX>=box.left&&e.clientX<=box.right&&e.clientY<=box.bottom+22)repeatPointer=e.pointerId
+});
+root.addEventListener('pointercancel',()=>{repeatPointer=null});
+root.addEventListener('pointerup',e=>{
+ if(e.pointerId!==repeatPointer)return;
+ repeatPointer=null;
+ changeLight(!requestedDark)
+});
 $('.wires').innerHTML=Array.from({length:13},(_,i)=>`<svg viewBox="0 0 16 34" aria-hidden="true"><defs><linearGradient id="pin${i}" x2=".35" y2="1"><stop stop-color="#2e2927"/><stop offset=".15" stop-color="#fbf5eb"/><stop offset=".32" stop-color="#80766b"/><stop offset=".55" stop-color="#eee5d0"/><stop offset=".8" stop-color="#574e43"/><stop offset="1" stop-color="#e4d6c1"/></linearGradient></defs><ellipse cx="10" cy="29" rx="4.4" ry="3.6" fill="#403834"/><path d="M3 16 C3 -4 14 -4 10 29" stroke="#493d33" stroke-width="3.8" stroke-linecap="round" fill="none"/><path d="M3 16 C3 -4 14 -4 10 29" stroke="url(#pin${i})" stroke-width="2.8" stroke-linecap="round" fill="none"/></svg>`).join('');
 const pages=$('.pages'), words=['AI-видео','Reels','Тизеры','Нарезки интервью'];
 let page=0, bookTimer;
@@ -1196,7 +1375,7 @@ function flip(){
 }
 flip();$('.book').onclick=flip;
 const win=$('#win'), player=$('#win video');
-$('.badgeLink').onclick=()=>$('#card').showModal();
+$('.phoneCard').onclick=$('.badgeLink').onclick=()=>$('#card').showModal();
 all('dialog').forEach(dialog=>{
  dialog.querySelector('.close').onclick=()=>dialog.close();
  dialog.addEventListener('click',e=>{if(e.target!==dialog||!e.detail)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()})
@@ -1255,12 +1434,12 @@ function layout(){
   const scale=mix(1-.07*ease(dist),ratio,spread);
   door.style.transform='translateX(calc(-50% + '+(cx-w/2)+'px)) translateY('+y+'px) scale('+scale+')';
   door.style.opacity=mix(1-(widePhone?1:.957)*ease(dist),1,spread);
-  door.style.zIndex=i===index?2:1;door.inert=!open;
+  door.style.zIndex=i===index?2:1;if(door.inert===open)door.inert=!open;
   const text=info[i], fade=(1-ease((dist-.16)/.35))*(1-spread);
   text.style.opacity=fade;text.style.visibility=fade<.01?'hidden':'visible';
   if(!small&&!widePhone)text.style.left=(i<2?Math.min(.593,axis+.202):Math.max(.065,axis-.535))*100+'%';else text.style.left='';
   text.style.transform='translateY('+(delta*46+spread*22)+'px)';
-  text.classList.toggle('active',open&&!allOpen);text.inert=!open||allOpen
+  text.classList.toggle('active',open&&!allOpen);if(text.inert!==(!open||allOpen))text.inert=!open||allOpen
  });
  $('.galleryNav').hidden=reduce.matches;
  $('.prev').disabled=progress<.5;$('.next').disabled=progress>=3.5;
@@ -1310,7 +1489,7 @@ function paint(){
  let section='video';
  if(work.hidden){
   if(!moving && scrollY>=rail.offsetTop-innerHeight*1.22 && scrollY<rail.offsetTop+rail.offsetHeight+80)layout();
-  timeline();
+  if(!mobileSurface.matches||activeFact<0||Math.abs(years.getBoundingClientRect().top)<innerHeight*1.5)timeline();
   section=['contact','process','about','video'].find(id=>document.getElementById(id).getBoundingClientRect().top<innerHeight*.46)||'top';
   if(scrollY+innerHeight>=document.documentElement.scrollHeight-2)section='contact'
  }else if(!$('#room-alena').hidden)section='alena';
@@ -1379,7 +1558,13 @@ if(location.hash)route(location.hash.slice(1),true);else paint();
 // Keep the two exposures exactly aligned, including the hair and suit masks.
 const hero=$('.hero'), art=$('.art'), exposure=document.createElement('div');
 exposure.className='exposure';exposure.setAttribute('aria-hidden','true');
-exposure.append($('.actor').cloneNode(true));art.append(exposure);
+function initLens(){
+ if(exposure.firstChild)return;
+ const copy=$('.actor').cloneNode(true);
+ copy.querySelector('.rim')?.remove();
+ exposure.append(copy);art.append(exposure)
+}
+if(!mobileSurface.matches)initLens();
 let cx=0,cy=0,tx=0,ty=0,lensFrame=0;
 function drawLens(){
  const k=reduce.matches?1:.21;
@@ -1389,6 +1574,7 @@ function drawLens(){
 }
 function leavePortrait(){exposure.classList.remove('live')}
 function lightAt(e){
+ if(mobileSurface.matches&&!exposure.firstChild)initLens();
  const r=art.getBoundingClientRect();
  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom||e.target.closest('button,a'))return leavePortrait();
  tx=e.clientX-r.left;ty=e.clientY-r.top;
@@ -1398,12 +1584,18 @@ function lightAt(e){
  }
  if(!lensFrame)drawLens()
 }
-hero.addEventListener('pointermove',lightAt,{passive:true});
-hero.addEventListener('pointerdown',lightAt,{passive:true});
+// A vertical swipe should never start compositing the colour lens.
+let lensHold;
+function stopHold(){clearTimeout(lensHold);leavePortrait()}
+hero.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'||exposure.classList.contains('live'))lightAt(e)},{passive:true});
+hero.addEventListener('pointerdown',e=>{
+ if(e.pointerType!=='touch')return lightAt(e);
+ if(!e.target.closest('a,button')&&!reduce.matches)lensHold=setTimeout(()=>lightAt(e),135)
+},{passive:true});
+hero.addEventListener('pointerup',e=>{if(e.pointerType==='touch')stopHold()},{passive:true});
+hero.addEventListener('pointercancel',stopHold,{passive:true});
 hero.addEventListener('pointerleave',leavePortrait);
-hero.addEventListener('pointercancel',leavePortrait);
-hero.addEventListener('pointerup',e=>{if(e.pointerType==='touch')leavePortrait()});
-window.addEventListener('scroll',leavePortrait,{passive:true});
+window.addEventListener('scroll',stopHold,{passive:true});
 window.addEventListener('blur',leavePortrait);
 
 // Native summaries remain accessible to the keyboard. Animate just the answer.
@@ -1466,6 +1658,7 @@ $('.toCase').onclick=()=>{
 // Composite before CSS downsampling to keep background colours out of
 // the antialiased edge. The CSS mask remains available as a fallback.
 (async function renderPortrait(){
+ if(mobileSurface.matches)return;
  const img=$('.actor .body'), matte=new Image();
  matte.src=getComputedStyle(img).maskImage.match(/^url\(["']?([^"')]+)/)?.[1]||'';
  if(!matte.getAttribute('src'))return;
@@ -1523,7 +1716,7 @@ $('.art>.actor').insertAdjacentHTML('beforeend',`
   fill.addColorStop(peak+.18,dark?'#c68251':'#974b22');
   fill.addColorStop(1,dark?'#efc590':'#b47744');
   ctx.strokeStyle=fill;
-  const lines=h>190?32:21;
+  const lines=mobileSurface.matches?16:h>190?32:21;
   for(let j=0;j<=lines;j++){
    const k=j/lines, a=t*.76+k*2.6;
    ctx.globalAlpha=.3+.44*Math.pow(Math.cos(k*Math.PI),4);
@@ -1539,7 +1732,7 @@ $('.art>.actor').insertAdjacentHTML('beforeend',`
   if(!frame&&visible)frame=requestAnimationFrame(drawRibbon)
  }
  new ResizeObserver(()=>{
-  const scale=Math.min(2,devicePixelRatio);
+  const scale=Math.min(mobileSurface.matches?1.5:2,devicePixelRatio);
   canvas.width=Math.round(canvas.clientWidth*scale);canvas.height=Math.round(canvas.clientHeight*scale);
   wakeRibbon()
  }).observe(canvas);
@@ -1586,6 +1779,7 @@ $('.art>.actor').insertAdjacentHTML('beforeend',`
  function redraw(){
   scheduled=false;
   if(landing.hidden)return;
+  if(mobileSurface.matches && workflow.getBoundingClientRect().top>innerHeight*1.25)return;
   if(dirty)measure();
   const h=innerHeight,available=Math.max(1,document.documentElement.scrollHeight-h-scrollY);
   const r=flight.getBoundingClientRect(), mid=track.getBoundingClientRect();
@@ -1594,7 +1788,9 @@ $('.art>.actor').insertAdjacentHTML('beforeend',`
   const fraction=clamp((startFlight-r.top)/(startFlight-end));
   const values=entries.map(el=>{
    // offsetTop is independent of the reveal translation.
-   const top=el.offsetParent.getBoundingClientRect().top+el.offsetTop;
+   const parent=el.offsetParent;
+   if(!parent)return 1;
+   const top=parent.getBoundingClientRect().top+el.offsetTop;
    const start=h*.985, span=Math.min(155,h*.153,Math.max(1,start-top+available-6));
    return reduce.matches?1:ease((start-top)/span)
   });
@@ -1615,13 +1811,17 @@ $('.art>.actor').insertAdjacentHTML('beforeend',`
  function schedule(){
   if(!scheduled){scheduled=true;requestAnimationFrame(redraw)}
  }
- function resizeCopy(){dirty=true;schedule()}
+ let measuredWidth=innerWidth;
+ function resizeCopy(){
+  if(!mobileSurface.matches||measuredWidth!==innerWidth)dirty=true;
+  measuredWidth=innerWidth;schedule()
+ }
  addEventListener('scroll',schedule,{passive:true});
  addEventListener('resize',resizeCopy);
  new ResizeObserver(schedule).observe(workflow);
  new ResizeObserver(schedule).observe(landing);
  new MutationObserver(schedule).observe(landing,{attributes:true,attributeFilter:['hidden']});
- document.fonts.ready.then(resizeCopy);
+ document.fonts.ready.then(()=>{dirty=true;schedule()});
  reduce.addEventListener('change',schedule);
  schedule()
 }
@@ -1688,16 +1888,119 @@ window.addEventListener('blur',park);
 window.addEventListener('resize',park);
 reduce.addEventListener('change',park);
 
-// Give the pull switch four small nudges, yielding immediately to a real pull.
+// Start only once the weight has decoded and the page can actually be seen.
 {
- const stopHint=()=>cord.classList.remove('hinting');
- if(!reduce.matches){
-  cord.classList.add('hinting');
-  setTimeout(stopHint,10000);
-  cord.addEventListener('pointerdown',stopHint,{once:true});
-  cord.addEventListener('click',stopHint,{once:true});
-  reduce.addEventListener('change',stopHint,{once:true})
+ const card=$('.phoneCard'), weight=pendant.querySelector('img');
+ const manualReplay=false;
+ const motionAllowed=()=>manualReplay||!reduce.matches;
+ const effects=new Set();
+ let ready=false,started=false,cordUsed=false,cardUsed=false;
+ function play(node,frames,options){
+  const a=node.animate(frames,options);
+  effects.add(a);
+  a.oncancel=a.onfinish=()=>effects.delete(a);
+  return a
  }
+ function stopPart(part){
+  for(const a of effects)if(part.contains(a.effect.target))a.cancel()
+ }
+ // Keep the hit area stable while a touch becomes a click, even after the spring retracts.
+ let releaseArea;
+ function takeCord(e){
+  if(e?.type==='pointerdown'&&cord.classList.contains('hinting')){
+   cord.classList.add('catching');
+   clearTimeout(releaseArea);
+   const release=()=>{releaseArea=setTimeout(()=>cord.classList.remove('catching'),400)};
+   cord.addEventListener('lostpointercapture',release,{once:true})
+  }
+  cordUsed=true;cord.classList.remove('hinting','waiting');stopPart(cord)
+ }
+ function takeCard(){
+  cardUsed=true;stopPart(card)
+ }
+ for(const type of ['pointerdown','click']){
+  cord.addEventListener(type,takeCord,{capture:true});
+  card.addEventListener(type,takeCard,{capture:true})
+ }
+ function showCard(){
+  if(cardUsed||!card.getClientRects().length)return;
+  // The foil catches the light as the little card turns towards the viewer.
+  play(card,[
+   {transform:'perspective(420px) translateY(12px) rotateX(-32deg) scale(.88)',offset:0},
+   {transform:'perspective(420px) translateY(-1px) rotateX(4deg) scale(1.035)',offset:.61},
+   {transform:'perspective(420px) translateY(0) rotateX(0deg) scale(1)'}
+  ],{duration:840,easing:'cubic-bezier(.23,.68,.33,1)'});
+  const cadence={duration:4800,iterations:3,easing:'linear'};
+  play(card.querySelector('.ticket'),[
+   {transform:'rotate(-10deg)',offset:0,easing:'ease-in-out'},
+   {transform:'translateY(-2px) rotate(-19deg) scale(1.09)',offset:.058,easing:'ease-in'},
+   {transform:'perspective(130px) rotateY(89deg) rotate(-4deg)',offset:.108,easing:'ease-out'},
+   {transform:'perspective(130px) rotateY(180deg) rotate(4deg) scale(1.12)',offset:.158,easing:'ease-in'},
+   {transform:'perspective(130px) rotateY(270deg) rotate(0deg)',offset:.20,easing:'ease-out'},
+   {transform:'perspective(130px) rotateY(360deg) rotate(-14deg) scale(1.06)',offset:.262,easing:'ease-in-out'},
+   {transform:'perspective(130px) rotateY(360deg) rotate(-10deg)',offset:.325},
+   {transform:'perspective(130px) rotateY(360deg) rotate(-10deg)'}
+  ],cadence);
+  play(card.querySelector('.foil'),[
+   {transform:'translateX(-100%)',offset:0},
+   {transform:'translateX(-100%)',offset:.1,easing:'ease-in-out'},
+   {transform:'translateX(100%)',offset:.34},
+   {transform:'translateX(100%)'}
+  ],cadence);
+  play(card.querySelector('.exit'),[
+   {transform:'translate(0,0)',offset:0},
+   {transform:'translate(0,0)',offset:.22,easing:'ease-in-out'},
+   {transform:'translate(3px,-3px)',offset:.285,easing:'ease-in-out'},
+   {transform:'translate(0,0)',offset:.36},
+   {transform:'translate(0,0)'}
+  ],cadence)
+ }
+ function dropCord(){
+  if(cordUsed)return;
+  const step=(offset,y,r,easing='ease-in-out')=>({offset,transform:'translateY('+y+') rotate('+r+'deg)',easing});
+  const lead=card.getClientRects().length?1050:420;
+  play(pendant,[
+   step(0,'calc(-100% - 30px)',-6,'cubic-bezier(.42,0,.78,.44)'),
+   step(.48,'17px',4,'ease-out'),step(.64,'-9px',-3.5),
+   step(.78,'5px',1.9),step(.9,'-2px',-.8),step(1,'0px',0)
+  ],{duration:1400,delay:lead,fill:'backwards'});
+  const hint=play(pendant,[
+   step(0,'0px',0),step(.14,'0px',0),step(.34,'14px',3.6),
+   step(.5,'-6px',-3.2),step(.65,'4px',1.7),step(.8,'-1.5px',-.9),
+   step(.94,'0px',0),step(1,'0px',0)
+  ],{duration:2000,delay:lead+1400,iterations:5});
+  hint.addEventListener('finish',()=>cord.classList.remove('hinting'));
+  cord.classList.remove('waiting')
+ }
+ function startIntro(){
+  if(!motionAllowed()){takeCord();takeCard();return}
+  if(started||!ready||document.hidden)return;
+  started=true;
+  showCard();dropCord()
+ }
+ function prepare(){
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{ready=true;startIntro()}))
+ }
+ if(weight.complete)prepare();
+ else {
+  weight.addEventListener('load',prepare,{once:true});
+  weight.addEventListener('error',prepare,{once:true})
+ }
+ document.addEventListener('visibilitychange',()=>{
+  for(const a of effects){
+   if(document.hidden&&a.playState==='running')a.pause();
+   else if(!document.hidden&&a.playState==='paused')a.play()
+  }
+  if(!document.hidden)startIntro()
+ });
+ window.addEventListener('pageshow',e=>{
+  if(!e.persisted||scrollY>0)return;
+  stopPart(cord);stopPart(card);
+  started=cordUsed=cardUsed=false;
+  cord.classList.add('hinting','waiting');
+  startIntro()
+ });
+ reduce.addEventListener('change',()=>{if(reduce.matches){takeCord();takeCard()}})
 }
 // Touch alternatives for the desktop hover cues, without capturing page scroll.
 {
@@ -1713,11 +2016,13 @@ reduce.addEventListener('change',park);
  });
  reduce.addEventListener('change',()=>edge.classList.remove('shine'));
  const enterPortrait=new IntersectionObserver(([e])=>{
-  if(!e.isIntersecting||!mobile.matches)return;
-  enterPortrait.disconnect();setTimeout(tracePortrait,1020)
+  if(!e.isIntersecting){edge.classList.remove('shine');return}
+  if(!mobile.matches||art.dataset.seen)return;
+  art.dataset.seen='1';
+  setTimeout(()=>{if(art.getBoundingClientRect().bottom>innerHeight*.5)tracePortrait()},1020)
  },{threshold:.52});
  enterPortrait.observe(art);
- hero.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')tracePortrait()},{passive:true});
+ hero.addEventListener('pointerup',e=>{if(e.pointerType==='touch')tracePortrait()},{passive:true});
  const devices=new IntersectionObserver(entries=>{
   for(const e of entries){
    if(!e.isIntersecting||!mobile.matches||reduce.matches)continue;
