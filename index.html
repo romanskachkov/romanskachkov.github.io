@@ -1162,6 +1162,14 @@ html.dark{--cardOver:#efbd88;--cardText:#27190f;--navOver:#fff3dd}
 .dark .hero.glassDesk:before{opacity:calc(var(--glint)*.24)}
 /* Focusing the card must never scroll the oversized portrait inside its crop. */
 @supports(overflow:clip){.hero,.hero .art{overflow:clip}}
+
+/* The 2px weave runs through 14 turns in ~33px. Tile it only while
+   WebKit changes the cord height, keeping both resting styles intact. */
+@supports (font: -apple-system-body){
+ @media (min-width:901px) and (hover:hover) and (pointer:fine){
+  :root:not(.dark) .cord.reeling i{background-size:100% 33px;background-position:bottom}
+ }
+}
 </style></head><body><div id="top"></div><header class="nav"><div class="wide">
 <a href="#video" class="back btn secondary"><svg viewBox="0 0 24 24" aria-hidden="true" class="arrow"><path d="M4 12h16M13 5l7 7-7 7"/></svg> К дверям</a>
 <button type="button" class="toggle" aria-controls="menu" aria-expanded="false">Меню <i></i></button>
@@ -1382,6 +1390,12 @@ function tick(){
 }
 tick();setInterval(tick,10000);
 const nav=$('.nav'), toggle=$('.toggle'), cord=$('.cord'), pendant=$('.pendant');
+
+for(const event of ['transitionrun','transitionend','transitioncancel']){
+ cord.addEventListener(event,e=>{
+  if(e.target===cord && e.propertyName==='height')cord.classList.toggle('reeling',e.type==='transitionrun')
+ })
+}
 function menu(open){nav.classList.toggle('expanded',open);toggle.setAttribute('aria-expanded',open)}
 toggle.onclick=()=>menu(!nav.classList.contains('expanded'));
 document.addEventListener('click',e=>{if(!toggle.contains(e.target))menu(false)});
