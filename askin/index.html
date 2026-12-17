@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#f8f1e6">
+<title>A’SKIN CARE — Роман Скачков</title>
+<script>try{document.documentElement.classList.toggle('dark',localStorage.getItem('cinema-light')==='off')}catch{}</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg class="sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<symbol id="go" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 3 21 12 6 21Z"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 4h5v16H5zm9 0h5v16h-5z"/></symbol>
+<symbol id="replay" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.4 8.4 0 1 1 .8 6"/></symbol>
+<symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/></symbol>
+</svg>
+<div class="sun" aria-hidden="true"></div>
+<header>
+<a class="identity" href="https://romanskachkov.github.io/" aria-label="Роман Скачков — портфолио"><span><img src="roman.webp" alt=""></span>Роман Скачков</a>
+<nav><a href="https://romanskachkov.github.io/#interviews">Другие работы <svg><use href="#go"/></svg></a>
+<a href="https://t.me/sssskach" target="_blank" rel="noopener" class="contact">Написать<span> в Telegram</span> <svg><use href="#go"/></svg></a></nav>
+</header>
+<button class="cord" aria-label="Сменить тему" title="Потяни или нажми, чтобы сменить тему"><span><img src="weight.webp" alt=""></span></button>
+<main>
+<div class="intro">
+<div class="flight" aria-hidden="true">
+<svg viewBox="0 0 550 146" class="ink"><path pathLength="1" d="M-4 93C87 157 256 144 241 67C230 9 147 53 189 97C235 147 334 90 400 56"/></svg>
+<div class="plane">
+ <svg aria-hidden="true" viewBox="0 0 420 360">
+ <defs>
+  <linearGradient id="paperTop" x2=".58" y2="1"><stop stop-color="#faf7f0"/><stop offset=".57" stop-color="#fffdf7"/><stop offset="1" stop-color="#a49e8a"/></linearGradient>
+  <linearGradient id="paperFront" x1=".15" y1=".8" x2="1" y2=".25"><stop stop-color="#e2d7bd"/><stop offset=".38" stop-color="#fffdf0"/><stop offset="1" stop-color="#e2dcca"/></linearGradient>
+  <linearGradient id="paperFold" x1=".12" y1=".7" x2=".49" y2="1"><stop stop-color="#575947"/><stop offset=".42" stop-color="#a59c84"/><stop offset="1" stop-color="#f5ead4"/></linearGradient>
+  <linearGradient id="paperEdge" x1=".18" y1=".87" x2=".25" y2=".16"><stop stop-color="#d6cfbb"/><stop offset="1" stop-color="#393b36"/></linearGradient>
+  <!-- Static 2x sample of the original stitched paper noise. -->
+  <pattern id="fiber" patternUnits="userSpaceOnUse" width="84" height="72"><image width="84" height="72" href="paper-fiber.png"/></pattern>
+  <clipPath id="sheet"><path d="M13 140L405 26 272 332 196 251 122 309 123 199Z"/></clipPath>
+ </defs>
+ <path d="M13 140L405 26 123 199Z" fill="url(#paperTop)"/>
+ <path d="M123 199L405 26 122 309Z" fill="url(#paperFold)"/>
+ <path d="M122 309L405 26 196 251Z" fill="url(#paperEdge)"/>
+ <path d="M122 309L405 26 154 211Z" fill="#efe6cf"/>
+ <path d="M154 211L405 26 272 332Z" fill="url(#paperFront)"/>
+ <path d="M13 140L405 26 154 211 272 332M405 26L123 199 122 309" fill="none" stroke="#fffdf3" stroke-width="1.2"/>
+ <g clip-path="url(#sheet)" style="mix-blend-mode:multiply" opacity=".26"><rect width="420" height="360" fill="url(#fiber)"/></g>
+ </svg>
+</div></div>
+<div class="kicker">Независимый концепт</div>
+<h1>A’SKIN <em>CARE</em></h1>
+<p>Визуальная адаптация <span>—</span> Роман Скачков</p>
+</div>
+<button class="watch" aria-controls="movie"><i><svg><use href="#play"/></svg></i><b>Смотреть ролик</b><small>00:25</small></button>
+<section class="player" aria-label="Ролик A’SKIN CARE">
+<video id="movie" playsinline preload="metadata" poster="poster.png" src="film.mp4" controls></video>
+<button class="surface" aria-label="Воспроизвести" tabindex="-1"></button>
+<div class="bar">
+<button id="toggle" aria-label="Воспроизвести"><svg><use href="#play"/></svg></button>
+<time>00:00</time>
+<input id="seek" type="range" min="0" max="25.151" value="0" step=".01" aria-label="Позиция в ролике">
+<button id="volume" aria-label="Выключить звук"><svg viewBox="0 0 24 24"><use href="#speaker"/><path class="waves" d="M16 8q3 4 0 8m3-11q6 7 0 14"/><path class="mute" d="m16 9 6 6m-6 0 6-6"/></svg></button>
+<button id="full" aria-label="На весь экран"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+</div>
+<a class="fallback" href="film.mp4" hidden>Открыть видео отдельно ↗</a>
+</section>
+<a class="more" href="https://romanskachkov.github.io/#interviews">Другие работы <svg><use href="#go"/></svg></a>
+</main>
+<script src="main.js"></script>
+</body></html>
