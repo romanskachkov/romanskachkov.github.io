@@ -337,7 +337,7 @@ const poses=(()=>{
 function film(canvas,dir,count,highlight=false,continuous=highlight){
  const frames=new Map, ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height
  const cast=dir.startsWith('bridge')?softShadow(canvas,'bridge'):null
- let target=-1,last=-1
+ let target=-1,last=-1,parked=false
  function present(){
   if(target<0||target===last)return
   const i=Math.floor(target),a=frames.get(i>>3),b=frames.get((i+1)>>3)
@@ -381,7 +381,8 @@ function film(canvas,dir,count,highlight=false,continuous=highlight){
  }
  function draw(k){
   const next=Math.min(count-1,Math.max(0,continuous?k:Math.round(k)))
-  if(next===target)return
+  if(next===target&&!parked)return
+  parked=false
   target=next
   const index=target>>3
   load(index)
@@ -396,7 +397,20 @@ function film(canvas,dir,count,highlight=false,continuous=highlight){
   load(idx)
   if(!navigator.connection?.saveData)load(idx+1)
  }
- draw.clear=()=>{for(const item of frames.values())poses.release(item);frames.clear();target=last=-1}
+ // Retain the last displayed sheet and its neighbour when switching services.
+ draw.park=()=>{
+  parked=true
+  const idx=Math.max(0,target)>>3
+  for(const j of frames.keys())if(j!==idx&&j!==idx+1){poses.release(frames.get(j));frames.delete(j)}
+ }
+ draw.prime=()=>{
+  if(target>=0)return
+  parked=true
+  target=0
+  load(0)
+  present()
+ }
+ draw.clear=()=>{for(const item of frames.values())poses.release(item);frames.clear();target=last=-1;parked=false}
  return draw
 }
 
@@ -648,7 +662,7 @@ function softShadow(image,kind){
   // Prepare the next camera angle while the preceding scene is visible.
   function warm(next){
     if(still.matches||navigator.connection?.saveData||!inRange)return
-    if(next<=-69&&!studioWarm)return
+    if(next<=-69&&(!studioWarm||performance.now()<settleUntil))return
 
     if(!isBridge()){
       if(next>-62||studioWarm)poses.prefetch('assets/assembly/'+width+'-5.webp')
@@ -666,6 +680,7 @@ function softShadow(image,kind){
       closeUp.warm(0)
     }
   }
+  let settleUntil=0,settleTimer=0
   let studioWarm=false
   setTimeout(()=>{studioWarm=true;warm(target)},320)
   function sync() {
@@ -700,6 +715,10 @@ function softShadow(image,kind){
   new MutationObserver(()=>{
     if(previousTopic===isBridge())return
     previousTopic=isBridge()
+    // Avoid starting the offscreen assembly in the input frame.
+    clearTimeout(settleTimer)
+    settleUntil=performance.now()+310
+    settleTimer=setTimeout(()=>{settleUntil=0;if(target<=-69)warm(target)},330)
     clearSheets();closeUp.clear();movie.clear();bridgeFrame=-1;drawn=-1
     scanFrame=-2
     scene.style.setProperty('--scan',0)
@@ -928,7 +947,7 @@ seaTextures.push(...["water-implant.webp","water-crown.webp"]);
   const c=document.createElement('canvas')
   c.width=c.height=restSize;c.className='at-rest'
   layer.append(c)
-  return {canvas:c,draw:film(c,(i?'c':'i')+restSize,48,false,true)}
+  return {phase:0,canvas:c,draw:film(c,(i?'c':'i')+restSize,48,false,true)}
  })
  // A band of light follows the enamel silhouette, including the moving cusps.
  const shine=document.createElement('canvas')
@@ -959,6 +978,17 @@ seaTextures.push(...["water-implant.webp","water-crown.webp"]);
  }
 
  const lake=window.lagoon
+ let warmTimer=0,resizeFrame=0,enter=null,titleMove=null
+ function primeOther(){
+   if(topic<0||intro>.02||reduced.matches||navigator.connection?.saveData||document.hidden)return
+   idle[1-topic].draw.prime()
+ }
+ function prepareScroll(){
+   if(visible&&intro===0&&!reduced.matches&&!navigator.connection?.saveData){
+     roll[topic].warm(0)
+     primeOther()
+   }
+ }
  let waterTime=-Infinity
  const title=$('.which'),dial=$('.dial'),grids=stage.querySelectorAll('.assembly-grid')
  let intro=0,visible=false,frame=0,time=0,previous=0,tx=0,ty=0,mx=0,my=0
@@ -978,36 +1008,51 @@ seaTextures.push(...["water-implant.webp","water-crown.webp"]);
  function sync(){
   const next=Number(document.body.dataset.topic==='bridge')
   if(topic===next)return
+  const first=topic<0
   topic=next
-  if(!reduced.matches){
-   idle[topic].draw.warm(0)
-   const which=topic
-   if(!navigator.connection?.saveData)setTimeout(()=>{
-     if(visible&&which===topic&&intro===0)roll[which].warm(0)
-   },55)
+  clearTimeout(warmTimer)
+  if(!first){
+   idle[1-topic].draw.park()
+   roll[1-topic].clear()
   }
-  idle[1-topic].draw.clear()
-  roll[1-topic].clear()
-  resize();title.textContent=topic?'Коронка':'Имплант'
+  if(!reduced.matches&&intro<.42){
+   if(intro===0){
+     layers[topic].classList.remove('active')
+     layers[topic].classList.add('orbit')
+   }
+   idle[topic].draw.prime()
+   warmTimer=setTimeout(prepareScroll,first?90:260)
+  }
+  title.textContent=topic?'Коронка':'Имплант'
   $('.ride b').textContent=topic?'Установка моста в 3D':'Сборка импланта в 3D'
-  title.animate?.([{opacity:.1,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:reduced.matches?1:430})
+  // Batch geometry reads after all topic observers have changed their text.
+  if(!resizeFrame)resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;resize()})
   request()
  }
  new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-topic']})
  sync()
  function switchModel(){
   const id=topic?'implant':'bridge'
+  const rewind=scrollY>0
+  const direction=this.classList.contains('go-prev')?-1:1
+  if(matchMedia('(pointer:coarse)').matches)this.blur()
   choose(id)
   try {history.replaceState(null,'','#'+id)}catch{}
-  // Keep the service selector on the bay. WebKit may scroll the sticky stage
-  // to its old focus target after a rewind and a quick change of model.
-  if(matchMedia('(pointer:coarse)').matches)this.blur()
-  const anchor=()=>window.scrollTo({top:0,left:0,behavior:'instant'})
-  anchor()
-  requestAnimationFrame(anchor)
+  if(rewind)window.scrollTo({top:0,left:0,behavior:'instant'})
   sync()
+  enter?.cancel()
+  titleMove?.cancel()
+  if(!reduced.matches){
+   const timing={duration:255,easing:'cubic-bezier(.2,.7,.25,1)'}
+   enter=layers[topic].animate?.([{transform:'translate3d('+direction*12+'px,0,0)'},{transform:'none'}],timing)
+   titleMove=title.animate?.([{transform:'translateX('+direction*5+'px)'},{transform:'none'}],timing)
+  }
  }
- for(const b of document.querySelectorAll('.change button'))b.onclick=switchModel
+ for(const b of document.querySelectorAll('.change button')){
+  b.onclick=switchModel
+  b.addEventListener('pointerenter',primeOther,{passive:true})
+  b.addEventListener('focus',primeOther)
+ }
  function request(){if(!frame&&visible&&!document.hidden)frame=requestAnimationFrame(draw)}
  function draw(now){
   frame=0
@@ -1025,10 +1070,18 @@ seaTextures.push(...["water-implant.webp","water-crown.webp"]);
   const dim=side+(endSide-side)*u
   focus.style.transform='translate(-50%,-50%) translate3d('+shiftX+'px,'+shiftY+'px,0) scale('+(dim/side)+')'
   const free=intro<(topic?.22:.09)&&!still
-  if(intro>.42&&idle[topic].canvas.classList.contains('live')){idle[topic].draw.clear();idle[topic].canvas.classList.remove('live')}
+  if(intro>.42&&idle[topic].canvas.classList.contains('live')){
+   idle[topic].phase=0
+   idle[topic].draw.clear()
+   idle[topic].canvas.classList.remove('live')
+  }
   const action=cut((intro-.09)/.91)
-  const spin=(.5-.5*Math.cos(time*(topic?.96:1.09)))*(1-ease(intro/.09))
-  if(free)idle[topic].draw(spin*47)
+  if(free){
+   const item=idle[topic]
+   if(item.canvas.classList.contains('live'))item.phase+=d*.001*(topic?.96:1.09)
+   const spin=(.5-.5*Math.cos(item.phase))*(1-ease(intro/.09))
+   item.draw(spin*47)
+  }
   sweep(time,topic&&free&&intro<.01)
   if(!topic&&intro>.035)roll[0](40*action)
   if(!topic)focus.style.removeProperty("--veil")
@@ -1040,7 +1093,9 @@ seaTextures.push(...["water-implant.webp","water-crown.webp"]);
     screens[1].style.opacity=join
     focus.style.setProperty('--veil',1-ease(intro/.11))
   }
-  for(const el of layers){el.classList.toggle('active',intro>=(topic?.22:.09));el.classList.toggle('orbit',free)}
+  const el=layers[topic]
+  el.classList.toggle('active',intro>=(topic?.22:.09))
+  el.classList.toggle('orbit',free)
   if(intro<.85&&(still||now-waterTime>=11)){
    waterTime=now
    lake?.draw(time,(cx+shiftX)/w,(cy+shiftY)/h,dim/h,
@@ -1092,6 +1147,15 @@ seaTextures.push(...["water-implant.webp","water-crown.webp"]);
  reduced.addEventListener('change',resize)
  resize()
  let update=0,art=null
+ // WebKit rasterizes the price illustration when its hidden panel is switched,
+ // even several screens below the viewport. Keep layout space but defer the art.
+ const prices=$('.prices')
+ if(prices){
+   const updateArt=near=>prices.classList.toggle('art-away',!near)
+   updateArt(prices.getBoundingClientRect().top<innerHeight*2.5)
+   new IntersectionObserver(([entry])=>updateArt(entry.isIntersecting),
+     {rootMargin:'1250px 0px'}).observe(prices)
+ }
  const watchPrint=new IntersectionObserver(entries=>{
    for(const e of entries){
      if(e.isIntersecting)art=e.target

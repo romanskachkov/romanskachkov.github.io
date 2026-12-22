@@ -432,7 +432,7 @@ if(options.length){
    const near=new IntersectionObserver(([entry])=>{
     if(!entry.isIntersecting)return
     near.disconnect()
-    for(const url of ['bay.webp','treatment.html','treatment.css','treatment.js?v=60b','crown.webp']){
+    for(const url of ['bay.webp','treatment.html','treatment.css?v=61c','treatment.js?v=61c','crown.webp']){
      const link=document.createElement('link')
      link.rel='prefetch';link.href=url;link.fetchPriority='low'
      document.head.append(link)
