@@ -74,6 +74,18 @@ onmessage=async({data:m})=>{
   sheet=await createImageBitmap(file)
   if(!pending.has(id))return
   if(m.sheet){
+   // Materialize lazy WebP pixels on the decoder thread before first use.
+   // Use the original atlas dimensions, including the padded terminal sheet.
+   if(typeof OffscreenCanvas==='function' && /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium/.test(navigator.userAgent)){
+     try{
+       const surface=new OffscreenCanvas(sheet.width,sheet.height)
+       const ctx=surface.getContext('2d')
+       ctx.drawImage(sheet,0,0)
+       const raster=surface.transferToImageBitmap()
+       sheet.close();sheet=raster
+       surface.width=surface.height=0
+     }catch{}
+   }
    postMessage({id,sheet},[sheet]);sheet=null
    return
   }

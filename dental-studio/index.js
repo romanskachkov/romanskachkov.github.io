@@ -251,7 +251,7 @@ if(options.length){
    if(parallel&&!gl.getProgramParameter(program,parallel.COMPLETION_STATUS_KHR)){af=requestAnimationFrame(paint);return}
    if(!bindProgram())return backup()
   }
-  if(v.readyState>=2&&v.videoWidth&&t-last>=11){
+  if(v.readyState>=2&&v.videoWidth&&t-last>=9.5){
    last=t
    try{
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,v)
@@ -354,7 +354,7 @@ if(options.length){
    x+=(tx-x)*k;y+=(ty-y)*k
    camera()
   }
-  if(now-paint>=11){light(now/1000);paint=now}
+  if(now-paint>=9.5){light(now/1000);paint=now}
   run()
  }
  function run(){if(vis&&!covered&&!frame&&!low.matches&&!document.hidden)frame=requestAnimationFrame(animate)}
@@ -378,6 +378,7 @@ if(options.length){
    ctx.setTransform(dpr,0,0,dpr,0,-h*.2*dpr)
    lastT=-1;sync();run()
  }
+ const twinLive=gem.querySelector('.twin')
  let scheduled=false
  function sync(){
   scheduled=false
@@ -395,7 +396,7 @@ if(options.length){
     el.style.opacity=words
     el.style.translate='0 '+(-65*Math.max(0,t-hold))+'px'
   }
-  const fallback=!gem.querySelector('.twin.live60')
+  const fallback=!twinLive?.classList.contains('live60')
   if(fallback){
     gem.classList.toggle('polishing',t>0)
     pearl.style.maskImage=t>=.58?'none':''
@@ -440,7 +441,7 @@ if(options.length){
    const near=new IntersectionObserver(([entry])=>{
     if(!entry.isIntersecting)return
     near.disconnect()
-    for(const url of ['bay.webp','treatment.html','treatment.css?v=62a','treatment.js?v=62a','crown.webp']){
+    for(const url of ['bay.webp','treatment.html','treatment.css?v=62a','treatment.js?v=63b','crown.webp']){
      const link=document.createElement('link')
      link.rel='prefetch';link.href=url;link.fetchPriority='low'
      document.head.append(link)
@@ -478,7 +479,7 @@ if(options.length){
     single.animate([{opacity:0,scale:.47},{offset:.45,opacity:0,scale:.47},{opacity:1,scale:1}],config)
    }else if(live){
     const start=Number(live.dataset.frame)
-    const draw=film(picture,(card===document.querySelector('.slide')?'i':'p')+picture.width,48)
+    const draw=film(picture,(card===document.querySelector('.slide')?'i':'p')+picture.width,48,false,true)
     function settle(){
      const t=Math.min(1,opening.currentTime/config.duration)
      draw(start*(1-ease(t)))
@@ -512,7 +513,7 @@ const poses=(()=>{
    if(workerOK){
      try{
        if(!pool){
-         pool=new Worker('poses.js')
+         pool=new Worker('poses.js?v=63b')
          pool.onmessage=({data:{id,frames,sheet}})=>{
            const task=requests.get(id);requests.delete(id)
            if(!task){sheet?.close();frames?.forEach(t=>t.close());return}
@@ -596,11 +597,17 @@ function film(canvas,dir,count,highlight=false,continuous=highlight,shadow=null)
   if(next===target)return
   target=next
   const index=target>>3
+  // Lead in the direction of travel, including reverse scroll and card turnarounds.
+  const direction=last>=0&&next<last?-1:1
   load(index)
-  load(index+1)
-  load(index-1)
-  if(!navigator.connection?.saveData&&dir!=='macro')load(index+2)
-  for(const j of frames.keys())if(j<index-1||j>index+2){poses.release(frames.get(j));frames.delete(j)}
+  load(index+direction)
+  load(index-direction)
+  const ahead=dir!=='macro'&&!navigator.connection?.saveData?2:1
+  if(ahead>1)load(index+direction*2)
+  for(const j of frames.keys()){
+    const d=(j-index)*direction
+    if(d < -1||d>ahead){poses.release(frames.get(j));frames.delete(j)}
+  }
   present()
  }
  draw.warm=pose=>{
@@ -754,14 +761,19 @@ function softShadow(image,kind){
   const print=card.matches('.print')
   const cast=softShadow(c,print?'price':'card')
   const filmFrame=film(c,(i?'p':'i')+size,48,true,true,cast)
-  let vis=false,frame=0,last=0,elapsed=0,heat=0
+  const storyPanel=document.querySelector('#story')
+  let vis=false,frame=0,last=0,elapsed=0,heat=0,hover=false
+  if(!print){
+    const over=()=>{hover=card.matches(':hover,:focus-visible')}
+    for(const event of ['pointerenter','pointerleave','focus','blur'])card.addEventListener(event,over)
+  }
   function start(){if(!frame&&vis&&!document.hidden&&!low.matches)frame=requestAnimationFrame(play)}
   function play(now){
    frame=0
-   if(!vis||low.matches||document.hidden)return
-   if(now-last>=11){
+   if(!vis||low.matches||document.hidden||storyPanel?.open)return
+   if(now-last>=9.5){
     const dt=last?Math.min(48,now-last):0;last=now
-    heat+=((card.matches(':hover,:focus-visible')?1:0)-heat)*(1-Math.exp(-dt/316))
+    heat+=((hover?1:0)-heat)*(1-Math.exp(-dt/316))
     elapsed+=dt*(print?.64:1+.62*heat)
     const phase=elapsed*(i?.00096:.00112)+i*1.4
     const pos=(1-Math.cos(phase))*.5
@@ -783,6 +795,7 @@ function softShadow(image,kind){
   },{rootMargin:print?'1370px':'760px'}).observe(card)
   new IntersectionObserver(([e])=>{vis=e.isIntersecting;last=0;start()},{rootMargin:'24px'}).observe(card)
   low.addEventListener('change',start);document.addEventListener('visibilitychange',start)
+  document.querySelector('#story')?.addEventListener('close',()=>{last=0;start()})
   if(print)continue
   card.addEventListener('pointermove',e=>{
    if(low.matches||e.pointerType!=='mouse')return
@@ -981,7 +994,7 @@ function softShadow(image,kind){
    timer=requestAnimationFrame(step)
    prepare()
    if(now<due)return
-   due=now+11
+   due=now+9.5
    const dt=previous?Math.min(now-previous,34):0
    previous=now
    const phase=clock*.021/44

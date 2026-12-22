@@ -214,7 +214,7 @@ if(options.length){
    x+=(tx-x)*k;y+=(ty-y)*k
    camera()
   }
-  if(now-paint>=11){light(now/1000);paint=now}
+  if(now-paint>=9.5){light(now/1000);paint=now}
   run()
  }
  function run(){if(vis&&!covered&&!frame&&!low.matches&&!document.hidden)frame=requestAnimationFrame(animate)}
@@ -300,7 +300,7 @@ const poses=(()=>{
    if(workerOK){
      try{
        if(!pool){
-         pool=window.stageWorker||new Worker('poses.js');window.stageWorker=null
+         pool=window.stageWorker||new Worker('poses.js?v=63b');window.stageWorker=null
          pool.onmessage=({data:{id,frames,sheet}})=>{
            const task=requests.get(id);requests.delete(id)
            if(!task){sheet?.close();frames?.forEach(t=>t.close());return}
@@ -385,17 +385,28 @@ function film(canvas,dir,count,highlight=false,continuous=highlight,shadow=null)
   parked=false
   target=next
   const index=target>>3
+  // Lead in the direction of travel, including reverse scroll and card turnarounds.
+  const direction=last>=0&&next<last?-1:1
   load(index)
-  load(index+1)
-  load(index-1)
-  if(!navigator.connection?.saveData&&dir!=='macro')load(index+2)
-  for(const j of frames.keys())if(j<index-1||j>index+2){poses.release(frames.get(j));frames.delete(j)}
+  load(index+direction)
+  load(index-direction)
+  const ahead=dir!=='macro'&&!navigator.connection?.saveData?2:1
+  if(ahead>1)load(index+direction*2)
+  for(const j of frames.keys()){
+    const d=(j-index)*direction
+    if(d < -1||d>ahead){poses.release(frames.get(j));frames.delete(j)}
+  }
   present()
  }
  draw.warm=pose=>{
   const idx=Math.max(0,Math.round(pose))>>3
   load(idx)
   if(!navigator.connection?.saveData)load(idx+1)
+ }
+ // Prime the reverse transition while the detail view still covers it.
+ draw.approachEnd=()=>{
+  const idx=(count-1)>>3
+  load(idx);load(idx-1);load(idx-2)
  }
  // Retain the last displayed sheet and its neighbour when switching services.
  draw.park=(reverse=false)=>{
@@ -589,11 +600,14 @@ function softShadow(image,kind){
     if (drawn===k && cache.size) return
     const i=Math.floor(k),index=Math.floor(i/11)
     const img=sheet(index)
+    const direction=drawn>k?-1:1
+    const leadBy=!still.matches&&!navigator.connection?.saveData&&k<117?2:1
     if(!still.matches){
-      sheet(index+1)
-      sheet(index-1)
+      sheet(index+direction)
+      sheet(index-direction)
+      if(leadBy>1)sheet(index+2*direction)
     }
-    for (const n of cache.keys()) if(Math.abs(index-n)>1){poses.release(cache.get(n));cache.delete(n)}
+    for (const n of cache.keys()) if((n-index)*direction < -1||(n-index)*direction>leadBy){poses.release(cache.get(n));cache.delete(n)}
     if(!img.decoded)return
     const next=k>i?sheet(Math.floor((i+1)/11)):null
     ctx.clearRect(0,0,width,height)
@@ -663,7 +677,7 @@ function softShadow(image,kind){
     if(bridgeFrame===position)return
     bridgeFrame=position
     const view=n>95,active=n<40?0:n<77?1:2
-    scene.style.setProperty('--scan',smooth((n-75)/26))
+    if(n>75||scene.style.getPropertyValue('--scan')!=='0')scene.style.setProperty('--scan',smooth((n-75)/26))
     sheen.style.transform='translateX('+(-10+20*n/119)+'%)'
     ceramic.style.setProperty('--level',smooth((n-5)/21))
     ceramic.style.setProperty('--seat',smooth((n-38)/42))
@@ -679,18 +693,28 @@ function softShadow(image,kind){
       el.style.setProperty('--fill',(i===active?.15+.85*progress:progress))
     })
   }
+  // Two equal, critically damped stages smooth wheel steps without shifting
+  // the camera relative to the model. Use elapsed time instead of frame count.
+  let intermediate=current
   function tick(now) {
     raf = 0
     if (!inRange) return
-    const dt = Math.min(48, now-before || 16)
-    before = now
-    const delta = target-current
-    current = still.matches || Math.abs(delta)<.25 ? target : current+delta*(1-Math.exp(-dt/54))
+    const elapsed=now-before
+    const dt=elapsed>90||elapsed<=0?16.67:Math.min(40,elapsed)
+    before=now
+    if(still.matches||Math.max(Math.abs(target-current),Math.abs(target-intermediate))<.012){
+      current=intermediate=target
+    }else{
+      const t=dt/26, decay=Math.exp(-t)
+      current=target+((current-target)+(intermediate-target)*t)*decay
+      intermediate=target+(intermediate-target)*decay
+    }
+    if(target<current&&current<52&&current>0&&!navigator.connection?.saveData)window.prepareReturn?.()
     window.showIntro?.(clamp(1+current/lead),now,current!==target)
     if(isBridge()){
       if(current>-50)drawBridge(current)
     }else if(current>-50||still.matches||drawn===-1&&cache.get(0)?.decoded)draw(Math.max(0,current))
-    if (current!==target) queue()
+    if (current!==target||intermediate!==target) queue()
   }
   // Prepare the next camera angle while the preceding scene is visible.
   function warm(next){
@@ -699,17 +723,17 @@ function softShadow(image,kind){
 
     if(!isBridge()){
       if(next>-62||studioWarm)poses.prefetch('assets/assembly/'+width+'-5.webp')
-      if(next>-24)poses.prefetch('assets/macro/0.webp')
-      if(next>-4)poses.prefetch('assets/macro/3.webp')
-      if(next>24)poses.prefetch('assets/macro/6.webp')
+      if(next>12)poses.prefetch('assets/macro/0.webp')
+      if(next>39)poses.prefetch('assets/macro/3.webp')
+      if(next>59)poses.prefetch('assets/macro/6.webp')
     }
     if(isBridge()){
-      if(next<0)movie.warm(0)
+      if(next<0&&current<20)movie.warm(0)
       if(next>-62||studioWarm)poses.prefetch('assets/bridge'+resolution+'/7.webp')
       if(next>-32)poses.prefetch('assets/bridge'+resolution+'/14.webp')
-    }else if(next<0){
+    }else if(next<0&&current<20){
       sheet(0);sheet(1)
-    }else if(next>24&&next<118&&current<118){
+    }else if(next>58&&next<118&&current<118){
       closeUp.warm(0)
     }
   }
@@ -722,8 +746,9 @@ function softShadow(image,kind){
   setTimeout(()=>{studioWarm=true;warm(target)},320)
   function sync() {
     target = distance ? (last+lead)*clamp((scrollY-origin)/distance)-lead : manual
+    if(!inRange||document.hidden)return
+    if(target!==current||still.matches)queue()
     warm(target)
-    queue()
   }
   function measure() {
     origin = section.getBoundingClientRect().top + scrollY
@@ -737,7 +762,7 @@ function softShadow(image,kind){
   })
   new IntersectionObserver(entries => {
     inRange = entries[0].isIntersecting
-    if (inRange) {measure();current=target}
+    if (inRange) {measure();intermediate=current=target;warm(target);queue()}
     else {clearSheets();closeUp.clear();movie.clear();drawn=bridgeFrame=scanFrame=-2;window.releaseIntro?.()}
   }, {rootMargin:'450px 0px'}).observe(section)
   new ResizeObserver(measure).observe(section)
@@ -764,7 +789,7 @@ function softShadow(image,kind){
     viewport.style.setProperty('--ring',0)
     viewport.style.setProperty('--detail',0)
     if(!distance)manual=-lead
-    measure()
+    measure();queue()
   }).observe(document.body,{attributes:true,attributeFilter:['data-topic']})
   measure()
 })()
@@ -906,7 +931,7 @@ seaTextures.push(...["water-implant.webp","water-crown.webp"]);
  function evening(t){
   queued=0
   if(!document.hidden&&contact){
-   if(t-then>=11||low.matches){draw(low.matches?0:t*.00075,0,0,1,.8,0,0,0);then=t}
+   if(t-then>=9.5||low.matches){draw(low.matches?0:t*.00075,0,0,1,.8,0,0,0);then=t}
    if(!low.matches)queued=requestAnimationFrame(evening)
   }
  }
@@ -1112,7 +1137,7 @@ seaTextures.push(...["water-implant.webp","water-crown.webp"]);
   if(!visible||document.hidden)return
   if(intro>=1)return
   const still=reduced.matches
-  if(!still&&now-previous<11&&intro===0){request();return}
+  if(!still&&now-previous<9.5&&intro===0){request();return}
   const d=still?0:Math.min(60,now-previous);previous=now;time+=d*.001
   const u=ease(intro),inv=1-u
   const bridge=topic
@@ -1123,7 +1148,7 @@ seaTextures.push(...["water-implant.webp","water-crown.webp"]);
   const dim=side+(endSide-side)*u
   focus.style.transform='translate(-50%,-50%) translate3d('+shiftX+'px,'+shiftY+'px,0) scale('+(dim/side)+')'
   // Load the resting pose before the camera returns to the water.
-  if(intro>.24&&intro<.4&&!still&&!navigator.connection?.saveData)idle[topic].draw.prime()
+  if(intro>.24&&intro<.4&&returning&&!still&&!navigator.connection?.saveData)idle[topic].draw.prime()
   const free=intro<(topic?.22:.09)&&!still
   if(intro>.42&&idle[topic].canvas.classList.contains('live')){
    idle[topic].phase=0
@@ -1151,7 +1176,7 @@ seaTextures.push(...["water-implant.webp","water-crown.webp"]);
   const el=layers[topic]
   el.classList.toggle('active',intro>=(topic?.22:.09))
   el.classList.toggle('orbit',free)
-  if(intro<.85&&(still||now-waterTime>=11)){
+  if(intro<.85&&(still||now-waterTime>=9.5)){
    waterTime=now
    lake?.draw(time,(cx+shiftX)/w,(cy+shiftY)/h,dim/h,
     (topic?.769:plane/h),topic,free?Number(idle[topic].canvas.dataset.frame||0):0,1-ease(intro/(topic?.13:.47)))
@@ -1159,11 +1184,13 @@ seaTextures.push(...["water-implant.webp","water-crown.webp"]);
   if(!still&&intro<.85&&!scrollDriving)request()
  }
  window.addEventListener("seaready",request)
+ window.prepareReturn=()=>{if(topic>=0&&intro===1)roll[topic].approachEnd()}
  window.releaseIntro=()=>{roll.forEach(draw=>draw.clear());idle.forEach(layer=>layer.draw.clear())}
- let lastIntro=-1,scrollDriving=false
+ let lastIntro=-1,scrollDriving=false,returning=false
  window.showIntro=(t,now,moving)=>{
   scrollDriving=moving&&t>0&&t<1
   if(t===lastIntro){if(!scrollDriving&&t<.85)request();return}
+  returning=t<intro
   lastIntro=intro=t
   const copy=1-ease(t/.44),parts=ease((t-.49)/.46)
   // Transform just the visible layers. Avoid invalidating the entire DOM on each frame.
@@ -1332,14 +1359,19 @@ seaTextures.push(...["water-implant.webp","water-crown.webp"]);
   const print=card.matches('.print')
   const cast=softShadow(c,print?'price':'card')
   const filmFrame=film(c,(i?'p':'i')+size,48,true,true,cast)
-  let vis=false,frame=0,last=0,elapsed=0,heat=0
+  const storyPanel=document.querySelector('#story')
+  let vis=false,frame=0,last=0,elapsed=0,heat=0,hover=false
+  if(!print){
+    const over=()=>{hover=card.matches(':hover,:focus-visible')}
+    for(const event of ['pointerenter','pointerleave','focus','blur'])card.addEventListener(event,over)
+  }
   function start(){if(!frame&&vis&&!document.hidden&&!low.matches)frame=requestAnimationFrame(play)}
   function play(now){
    frame=0
-   if(!vis||low.matches||document.hidden)return
-   if(now-last>=11){
+   if(!vis||low.matches||document.hidden||storyPanel?.open)return
+   if(now-last>=9.5){
     const dt=last?Math.min(48,now-last):0;last=now
-    heat+=((card.matches(':hover,:focus-visible')?1:0)-heat)*(1-Math.exp(-dt/316))
+    heat+=((hover?1:0)-heat)*(1-Math.exp(-dt/316))
     elapsed+=dt*(print?.64:1+.62*heat)
     const phase=elapsed*(i?.00096:.00112)+i*1.4
     const pos=(1-Math.cos(phase))*.5
@@ -1361,6 +1393,7 @@ seaTextures.push(...["water-implant.webp","water-crown.webp"]);
   },{rootMargin:print?'1370px':'760px'}).observe(card)
   new IntersectionObserver(([e])=>{vis=e.isIntersecting;last=0;start()},{rootMargin:'24px'}).observe(card)
   low.addEventListener('change',start);document.addEventListener('visibilitychange',start)
+  document.querySelector('#story')?.addEventListener('close',()=>{last=0;start()})
   if(print)continue
   card.addEventListener('pointermove',e=>{
    if(low.matches||e.pointerType!=='mouse')return
@@ -1582,7 +1615,7 @@ if(location.hash==='#prices' && performance.getEntriesByType('navigation')[0]?.t
    timer=requestAnimationFrame(step)
    prepare()
    if(now<due)return
-   due=now+11
+   due=now+9.5
    const dt=previous?Math.min(now-previous,34):0
    previous=now
    const phase=clock*.021/44

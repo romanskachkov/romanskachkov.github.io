@@ -247,7 +247,7 @@ if(options.length){
   function play(now){
    frame=0
    if(!vis||low.matches||document.hidden)return
-   if(now-last>=11){
+   if(now-last>=9.5){
     const dt=last?Math.min(48,now-last):0;last=now
     heat+=((card.matches(':hover,:focus-visible')?1:0)-heat)*(1-Math.exp(-dt/316))
     elapsed+=dt*(print?.64:1+.62*heat)
@@ -412,14 +412,16 @@ const seaTextures=["water-slope.webp"];
   gl.drawArrays(gl.TRIANGLES,0,3)
  }
  window.lagoon={draw}
+ let inView=true
  function evening(t){
   queued=0
-  if(!document.hidden&&contact){
-   if(t-then>=11||low.matches){draw(low.matches?0:t*.00075,0,0,1,.8,0,0,0);then=t}
+  if(inView&&!document.hidden&&contact){
+   if(t-then>=9.5||low.matches){draw(low.matches?0:t*.00075,0,0,1,.8,0,0,0);then=t}
    if(!low.matches)queued=requestAnimationFrame(evening)
   }
  }
- function resume(){if(contact&&!queued)queued=requestAnimationFrame(evening)}
+ function resume(){if(inView&&contact&&!queued&&!document.hidden)queued=requestAnimationFrame(evening)}
+ if(contact)new IntersectionObserver(([e])=>{inView=e.isIntersecting;resume()}).observe(host)
  const assets=[host.dataset.environment,...seaTextures.slice(0,contact?1:3)]
  Promise.all(assets.map(async(src,i)=>{
    const img=new Image();img.fetchPriority='low';img.src=src;await img.decode()
