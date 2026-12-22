@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="54" height="90" viewBox="0 0 54 90">
+<defs>
+<linearGradient id="rim" x2=".95" y2=".4"><stop stop-color="#17324a"/><stop offset=".15" stop-color="#ecfeff"/><stop offset=".36" stop-color="#7193ae"/><stop offset=".62" stop-color="#fff"/><stop offset=".82" stop-color="#56758e"/><stop offset="1" stop-color="#e5f4ff"/></linearGradient>
+<linearGradient id="mirror" x2=".86" y2=".55"><stop stop-color="#739db7"/><stop offset=".25" stop-color="#cce2ef"/><stop offset=".5" stop-color="#f8fdff"/><stop offset=".65" stop-color="#bbd6e7"/><stop offset=".8" stop-color="#7599b4"/><stop offset="1" stop-color="#426785"/></linearGradient>
+<linearGradient id="stem"><stop stop-color="#214561"/><stop offset=".23" stop-color="#90aaba"/><stop offset=".46" stop-color="white"/><stop offset=".6" stop-color="#dcecf9"/><stop offset=".87" stop-color="#537387"/><stop offset="1" stop-color="#bed4e3"/></linearGradient>
+</defs>
+<g stroke="#17334d" stroke-width=".8">
+<path d="M16.3 30Q15 35 18 41L24.3 51L26.6 50L20.2 39Q17.8 35 19.6 31" fill="url(#stem)"/>
+<g transform="rotate(-30 25 50)">
+<rect x="22.1" y="48" width="6.2" height="42" rx="2" fill="url(#stem)"/>
+<path d="M22.4 51h5.4m-5.4 2h5.4m-5.4 2h5.4m-5.4 2h5.4m-5.4 2h5.4m-5.4 25h5.4m-5.4 2h5.4" opacity=".44"/>
+</g>
+<g transform="rotate(24 21 19)">
+<ellipse cx="20" cy="19" rx="14" ry="17.3" fill="url(#rim)"/>
+<ellipse cx="21" cy="19" rx="12.5" ry="15.7" stroke="white" fill="url(#mirror)"/>
+<path d="M12 15Q13 7 21 6" fill="none" stroke="white" stroke-width="1.8"/>
+</g></g></svg>
