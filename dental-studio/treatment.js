@@ -722,6 +722,7 @@ function softShadow(image,kind){
     if(next<=-69&&(!studioWarm||performance.now()<settleUntil))return
 
     if(!isBridge()){
+      if(next<0&&current<20){sheet(0);sheet(1)}
       if(next>-62||studioWarm)poses.prefetch('assets/assembly/'+width+'-5.webp')
       if(next>12)poses.prefetch('assets/macro/0.webp')
       if(next>39)poses.prefetch('assets/macro/3.webp')
@@ -731,8 +732,6 @@ function softShadow(image,kind){
       if(next<0&&current<20)movie.warm(0)
       if(next>-62||studioWarm)poses.prefetch('assets/bridge'+resolution+'/7.webp')
       if(next>-32)poses.prefetch('assets/bridge'+resolution+'/14.webp')
-    }else if(next<0&&current<20){
-      sheet(0);sheet(1)
     }else if(next>58&&next<118&&current<118){
       closeUp.warm(0)
     }
@@ -743,7 +742,7 @@ function softShadow(image,kind){
   if(!navigator.connection?.saveData)innerView.decode?.().catch(()=>{})
   let settleUntil=0,settleTimer=0
   let studioWarm=false
-  setTimeout(()=>{studioWarm=true;warm(target)},320)
+  setTimeout(()=>{studioWarm=true;warm(target)},740)
   function sync() {
     target = distance ? (last+lead)*clamp((scrollY-origin)/distance)-lead : manual
     if(!inRange||document.hidden)return
@@ -1099,7 +1098,7 @@ seaTextures.push(...["water-implant.webp","water-crown.webp"]);
      layers[topic].classList.add('orbit')
    }
    idle[topic].draw.prime()
-   warmTimer=setTimeout(prepareScroll,first?90:260)
+   warmTimer=setTimeout(prepareScroll,first?300:260)
   }
   title.textContent=topic?'Коронка':'Имплант'
   $('.ride b').textContent=topic?'Установка моста в 3D':'Сборка импланта в 3D'

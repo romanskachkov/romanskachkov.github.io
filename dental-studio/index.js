@@ -155,6 +155,18 @@ if(options.length){
 }
 
 ;
+const heroPainted=new Promise(resolve=>{
+ const finish=()=>{
+   clearTimeout(deadline)
+   for(const event of events)removeEventListener(event,finish)
+   resolve()
+ }
+ const events=['scroll','touchstart','wheel','keydown','hashchange']
+ const deadline=setTimeout(finish,1800)
+ if(scrollY||location.hash||!window.heroStream)return finish()
+ for(const event of events)addEventListener(event,finish,{passive:true})
+ window.heroStream.addEventListener('playing',finish,{once:true})
+})
 // Three synchronized panels in one silent video: glass, porcelain, and their alpha.
 // The CPU never reads back pixels. One shader also performs the moving mirror reveal.
 ;(()=>{
@@ -441,13 +453,13 @@ if(options.length){
    const near=new IntersectionObserver(([entry])=>{
     if(!entry.isIntersecting)return
     near.disconnect()
-    for(const url of ['bay.webp','treatment.html','treatment.css?v=62a','treatment.js?v=63b','crown.webp']){
+    for(const url of ['bay.webp','treatment.html','treatment.css?v=64a','treatment.js?v=64a','crown.webp']){
      const link=document.createElement('link')
      link.rel='prefetch';link.href=url;link.fetchPriority='low'
      document.head.append(link)
     }
    },{rootMargin:'480px'})
-   near.observe($('.rail'))
+   heroPainted.then(()=>near.observe($('.rail')))
   }
   let leaving=false
   for(const card of document.querySelectorAll('.slide'))card.addEventListener('click',e=>{
@@ -691,7 +703,7 @@ function softShadow(image,kind){
  if(gem){
   probe.className='probe';gem.append(probe)
   const enamel=gem.querySelector('.enamel')
-  enamel.style.setProperty('--contour','url("'+gem.dataset.mask+'")')
+  enamel.style.setProperty('--contour','url("'+'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAARAAAAFUCAMAAADbHZNdAAABL1BMVEVMaXH///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////82C+reAAAAZHRSTlMAgJu1M0pkBA4ezOHx+wMBDP4GEhgrNEwHV3F9mBS8JvcbL6PcxkbzPONVYHB7louwI6bJv0LV3u7o+vZmjbL80+04UGv9dluRhqyhu8Xa0p2Bp+z05fi2zuLKwd/p79fm8vX5J7EsigAAAAlwSFlzAAAD6AAAA+gBtXtSawAADnZJREFUeJztnWdb2zwUhtUW6tC+SAkUCCPsvVMIowXCbtmjey/+/294L8uSLSu2M7BsiZznQ/vN6LpzniNZks9BCAQCgUAgEAgEAoFAIBAIBAKBQCAQCAQCgUAgEChNEWxxYYKaWcQhkc9muLL5psVCsEuiMNLGNVJgWPRmQmJ/IKYwGImh0Rau0SGGRWMmBFvxDs6hYcNgJKYnW7kmpxkWm0mHjkgI7shmYvzBXBo2DEZidu4p19wswzI61PaiUz8kBHdkO1+0OT9YLEycJw6NUhiMxPzCI66FeYZlcrqlq0iRII2E7cEXu1qm4wxigjs6i/sUBiOxtPiYa3GJYZmbbS1120g0ChKCO2wc3aXW2XiDGGdHRifnFlwSL5efcC2/ZFgW5p/29pS6uzQKEmyHR1d3qaf36bwYxPd3DskXhqZn55c4idWVZ1wrqwzL4lJ/31ZvDwsSpIGwEx49vVt9/UtCEMfhHCvT1tL69NHjJw6JtfXnXOtrDMvy2MB2fx8LEg1sQ2weNDz6+rcHxrwg3necc78wcYE8oxQ2N/7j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'+'")')
   enamel.classList.add('ready')
   const img=new Image()
   // Keep the existing broad hit target, independent of the smaller optical mask.
@@ -785,14 +797,14 @@ function softShadow(image,kind){
    start()
   }
   // Decode the first pose just before the card enters, but never animate it offscreen.
-  new IntersectionObserver(([e])=>{
+  heroPainted.then(()=>new IntersectionObserver(([e])=>{
     if(e.isIntersecting&&!low.matches&&!navigator.connection?.saveData){
       // Composite one full-resolution pose and its shadow before first exposure.
       const pose=(1-Math.cos(elapsed*(i?.00096:.00112)+i*1.4))*23.5
       if(!vis)filmFrame(pose)
       else filmFrame.warm(pose)
     }else if(!vis)filmFrame.clear()
-  },{rootMargin:print?'1370px':'760px'}).observe(card)
+  },{rootMargin:print?'1370px':'760px'}).observe(card))
   new IntersectionObserver(([e])=>{vis=e.isIntersecting;last=0;start()},{rootMargin:'24px'}).observe(card)
   low.addEventListener('change',start);document.addEventListener('visibilitychange',start)
   document.querySelector('#story')?.addEventListener('close',()=>{last=0;start()})
@@ -1030,14 +1042,14 @@ function softShadow(image,kind){
    root.classList.toggle('lit',active)
    sync()
  }).observe(root.querySelector('.voice-stage'))
- new IntersectionObserver(([item])=>{
+ heroPainted.then(()=>new IntersectionObserver(([item])=>{
    if(!item.isIntersecting){frames.clear();return}
    if(!reduced()){
      prepare()
      const pos=Math.floor(24-24*Math.cos(clock*.021/44))
      for(let i=-1;i<=2;i++)requestFrame(pos+i)
    }
- },{rootMargin:'960px'}).observe(root)
+ },{rootMargin:'380px'}).observe(root))
  document.addEventListener('visibilitychange',sync)
  document.querySelector('#story').addEventListener('close',sync)
  silent.addEventListener('change',sync)
