@@ -160,74 +160,26 @@ if(options.length){
 ;(()=>{
  const twin=document.querySelector('.twin')
  if(!twin)return
- const v=document.createElement('video'),layer=document.createElement('canvas')
+ const v=window.heroStream||document.createElement('video'),layer=document.createElement('canvas')
  const images=twin.querySelectorAll('img')
  const small=innerWidth<=720,stillURL='twin-still.webp'
  const source=''+(small?'prism-m60':'prism60')+'.mp4'
  const fallback='twin'+(small?'-small':'')+'.webp'
  const quiet=matchMedia('(prefers-reduced-motion: reduce)')
  const optical=window.optics={polish:1.12,x:.5,y:.5,r:0}
- // Use the original ray-traced poses on Apple WebKit. Decode a short rolling
- // window so video scheduling cannot skip poses or duplicate them during scans.
- const apple=/Apple/i.test(navigator.vendor)||/iP(hone|ad|od)/.test(navigator.userAgent)
- const total=small?30:36
- let atlas=apple&&!!window.Worker&&!!window.createImageBitmap, decoder, tile, phase=0, startTime=0, lastPose=-1
- const pages=new Map()
+ // One decoder for the whole loop. Never swap sources mid-turn on slow links.
  const save=!!navigator.connection?.saveData
- let gl,program,tex,scan,progress,visible=true,running=false,failed=false,af=0,ready=false,last=0,timeout
+ let gl,program,tex,scan,progress,parallel,visible=true,running=false,failed=false,af=0,ready=false,last=0,timeout
  const setPictures=url=>{for(const img of images)if(img.getAttribute('src')!==url)img.src=url}
  function stop(){
-  if(atlas&&running){
-    phase=Math.max(0,lastPose);lastPose=-1
-    // Keep a fast reverse scroll seamless. Defer bitmap cleanup until after the transition.
-    if(document.hidden||quiet.matches)release()
-    else freeTimer=setTimeout(release,850)
-  }
-  running=false;startTime=starvedAt=0;clearTimeout(timeout);cancelAnimationFrame(af);af=0;v.pause()
+  running=false;clearTimeout(timeout);cancelAnimationFrame(af);af=0;v.pause()
  }
  function backup(){
   if(failed)return
-  failed=true;stop();release()
+  failed=true;stop()
   layer.hidden=true;twin.classList.remove('live60')
   v.removeAttribute('src');v.load()
   setPictures(quiet.matches||save?stillURL:fallback)
- }
- function discard(i){
-   const page=pages.get(i)
-   if(!page)return
-   pages.delete(i)
-   if(page.frames)page.frames.forEach(f=>f.close())
-   else decoder?.postMessage({stop:true,id:page.id})
- }
- function release(){
-   for(const i of pages.keys())discard(i)
-   decoder?.terminate();decoder=null
- }
- let serial=0,starvedAt=0,freeTimer=0
- function request(i){
-   const warm=window.initialOptics
-   window.initialOptics=null
-   if(warm&&warm.mobile!==small)warm.worker.terminate()
-   if(pages.has(i))return
-   if(!decoder){
-     const worker=decoder=warm?.mobile===small?warm.worker:new Worker('poses.js')
-     worker.onmessage=({data:{id,frames}})=>{
-       const item=[...pages.values()].find(p=>p.id===id)
-       if(!item){frames?.forEach(f=>f.close());return}
-       if(!frames)return useVideo()
-       item.frames=frames
-     }
-     worker.onerror=()=>{if(worker===decoder)useVideo()}
-     if(warm?.worker===worker){
-       pages.set(0,{id:++serial});pages.set(1,{id:++serial})
-       for(const event of warm.items)queueMicrotask(()=>worker.onmessage(event))
-       return
-     }
-   }
-   const page={id:++serial}
-   pages.set(i,page)
-   const url='assets/optic-'+(small?'m':'d')+'/'+i+'.webp?v=2'
-   decoder.postMessage({id:page.id,url,w:small?704:1088,h:small?440:680,cols:2,count:10})
  }
  function texture(){
    const value=gl.createTexture()
@@ -236,39 +188,6 @@ if(options.length){
    for(const name of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,name,gl.CLAMP_TO_EDGE)
    return value
  }
- function useVideo(){
-   if(!atlas||failed)return
-   atlas=false;release();clearTimeout(timeout)
-   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false)
-   gl.bindTexture(gl.TEXTURE_2D,tex)
-   ready=false;v.src=source
-   if(running){v.play().catch(()=>{if(running)backup()});timeout=setTimeout(backup,5500)}
- }
- function pose(t){
-   // A bounded clock absorbs display jitter without jumping ahead after a stall.
-   // On a high-refresh display present one new pose per 1/60 second.
-   const interval=1000/60
-   if(startTime&&t<startTime-5)return false
-   const n=lastPose<0?phase:(lastPose+1)%(total*10)
-   const index=Math.floor(n/10)
-   for(const i of pages.keys())if((i-index+total)%total>2)discard(i)
-   request(index)
-   request((index+1)%total)
-   const page=pages.get(index)
-   if(!page.frames||(!startTime&&!pages.get((index+1)%total).frames)){
-     if(!starvedAt)starvedAt=t
-     if(t-starvedAt>(startTime?86:800))useVideo()
-     return false
-   }
-   starvedAt=0
-   if(n%10>=2)request((index+2)%total)
-   startTime=Math.max(startTime+interval,t+interval-3)
-   lastPose=n
-   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true)
-   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,page.frames[(n%5)*2+(n%10>=5?1:0)])
-   gl.uniform2f(tile,0,0)
-   return true
- }
  function prepare(){
   if(location.protocol==='file:'||!v.canPlayType('video/mp4; codecs="avc1.64002A"'))return false
   v.muted=v.defaultMuted=v.loop=v.playsInline=true
@@ -276,7 +195,7 @@ if(options.length){
   v.className='prism-stream';v.disablePictureInPicture=true
   v.addEventListener('error',()=>{if(v.hasAttribute('src'))backup()})
   v.preload='auto'
-  if(atlas){request(0);request(1)}else v.src=source
+  if(!v.hasAttribute('src'))v.src=source
   gl=layer.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false,stencil:false,depth:false,powerPreference:'low-power'})
   if(!gl)return false
   const vertex='attribute vec2 p;varying vec2 uv;void main(){gl_Position=vec4(p,0.,1.);uv=.5+.5*vec2(p.x,-p.y);}'
@@ -285,22 +204,15 @@ if(options.length){
    uniform sampler2D frame;
    uniform vec4 mirror;
    uniform float edge;
-   uniform vec2 tile;
    void main(){
     vec2 coord=vec2(uv.x/3.,uv.y);
-    bool sheet=tile.x>=0.;
-    vec2 pos=tile+uv*vec2(.5,1.);
-    float a=sheet?1.:texture2D(frame,coord+vec2(2./3.,0.)).r;
+    float a=texture2D(frame,coord+vec2(2./3.,0.)).r;
     a=clamp((a-.018)/.964,0.,1.);
     if(a<.001){gl_FragColor=vec4(0.);return;}
     vec2 delta=uv-mirror.xy;
     delta.x*=.8;
     float reveal=mirror.z>0.?1.-smoothstep(mirror.z-mirror.w,mirror.z+mirror.w,length(delta)):0.;
     float k=max(reveal,smoothstep(edge-.06,edge+.04,dot(uv,vec2(.216,.784))));
-    if(sheet){
-      gl_FragColor=mix(texture2D(frame,pos),texture2D(frame,pos+vec2(.5,0.)),k);
-      return;
-    }
     vec3 glass=texture2D(frame,coord).rgb;
     vec3 porcelain=texture2D(frame,coord+vec2(1./3.,0.)).rgb;
     gl_FragColor=vec4(mix(glass,porcelain,k)*a,a);
@@ -311,7 +223,15 @@ if(options.length){
     gl.shaderSource(shader,src);gl.compileShader(shader)
     gl.attachShader(program,shader);gl.deleteShader(shader)
   }
+  parallel=gl.getExtension('KHR_parallel_shader_compile')
   gl.linkProgram(program)
+  layer.className='crystal60'
+  layer.width=small?352:544;layer.height=small?440:680
+  layer.addEventListener('webglcontextlost',backup)
+  twin.prepend(v);twin.append(layer)
+  return true
+ }
+ function bindProgram(){
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))return false
   gl.useProgram(program)
   const pos=gl.getAttribLocation(program,'p')
@@ -319,36 +239,31 @@ if(options.length){
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW)
   gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0)
   scan=gl.getUniformLocation(program,'mirror');progress=gl.getUniformLocation(program,'edge')
-  tile=gl.getUniformLocation(program,'tile')
+
   tex=texture()
-  layer.className='crystal60'
-  layer.width=small?352:544;layer.height=small?440:680
   gl.viewport(0,0,layer.width,layer.height)
-  layer.addEventListener('webglcontextlost',backup)
-  twin.prepend(v);twin.append(layer)
   return true
  }
  function paint(t){
   af=0
   if(!running)return
-  if(atlas||v.readyState>=2&&v.videoWidth&&t-last>=11){
+  if(!tex){
+   if(parallel&&!gl.getProgramParameter(program,parallel.COMPLETION_STATUS_KHR)){af=requestAnimationFrame(paint);return}
+   if(!bindProgram())return backup()
+  }
+  if(v.readyState>=2&&v.videoWidth&&t-last>=11){
    last=t
    try{
-    if(atlas){
-      if(!pose(t)){af=requestAnimationFrame(paint);return}
-    }else{
-      gl.uniform2f(tile,-1,0)
-      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,v)
-    }
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,v)
     gl.uniform4f(scan,optical.x,optical.y,optical.r,1/layer.height)
     gl.uniform1f(progress,optical.polish)
     gl.drawArrays(gl.TRIANGLES,0,3)
-    optical.frame=atlas?lastPose:Math.round(v.currentTime*60)
+    optical.frame=Math.round(v.currentTime*60)
     if(!ready){
       if(gl.getError()!==gl.NO_ERROR)return backup()
       clearTimeout(timeout);ready=true;twin.classList.add('live60')
     }
-   }catch{if(atlas)useVideo();else return backup()}
+   }catch{return backup()}
   }
   af=requestAnimationFrame(paint)
  }
@@ -361,17 +276,14 @@ if(options.length){
     return
   }
   if(running)return
-  clearTimeout(freeTimer)
+
   try{
    if(!gl&&!prepare())return backup()
    running=true
-   if(!ready)timeout=setTimeout(atlas?useVideo:backup,atlas?1200:5500)
-   if(!atlas)v.play().catch(e=>{if(running&&e.name!=='AbortError')backup()})
+   if(!ready)timeout=setTimeout(backup,10000)
+   v.play().catch(e=>{if(running&&e.name!=='AbortError')backup()})
    af=requestAnimationFrame(paint)
   }catch{backup()}
- }
- if(window.initialOptics&&(!atlas||quiet.matches||save||document.hidden)){
-    window.initialOptics.worker.terminate();window.initialOptics=null
  }
  optical.sync=sync
  quiet.addEventListener('change',sync)
@@ -515,6 +427,19 @@ if(options.length){
  const narrow=matchMedia('(max-width:800px) and (orientation:portrait),(max-aspect-ratio:4/5)')
  const reduced=matchMedia('(prefers-reduced-motion:reduce)')
  if(!$('.ocean')){
+  // Warm the destination only when the visitor approaches the service cards.
+  if(!navigator.connection?.saveData&&!/2g/.test(navigator.connection?.effectiveType||'')){
+   const near=new IntersectionObserver(([entry])=>{
+    if(!entry.isIntersecting)return
+    near.disconnect()
+    for(const url of ['bay.webp','treatment.html','treatment.css','treatment.js?v=60b','crown.webp']){
+     const link=document.createElement('link')
+     link.rel='prefetch';link.href=url;link.fetchPriority='low'
+     document.head.append(link)
+    }
+   },{rootMargin:'480px'})
+   near.observe($('.rail'))
+  }
   let leaving=false
   for(const card of document.querySelectorAll('.slide'))card.addEventListener('click',e=>{
    if(reduced.matches||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||!card.animate)return
@@ -558,203 +483,7 @@ if(options.length){
   addEventListener('pageshow',()=>{$('.sea-flight')?.remove();leaving=false})
   return
  }
- const a=$('.assembly'),stage=$('.assembly-stage'),ocean=$('.ocean'),focus=$('.focus-box'),model=$('.assembly-object')
- const layers=[...document.querySelectorAll('.piece')]
- const screens=layers.map(el=>el.querySelector('canvas'))
- const sz=innerWidth<=600?480:736
- screens.forEach(c=>{c.width=c.height=sz})
- const roll=[film(screens[0],'stage/a'+sz,41),film(screens[1],'stage/b'+sz,24,false,true)]
- const restSize=innerWidth<=600?432:680
- const idle=layers.map((layer,i)=>{
-  const c=document.createElement('canvas')
-  c.width=c.height=restSize;c.className='at-rest'
-  layer.append(c)
-  return {canvas:c,draw:film(c,(i?'c':'i')+restSize,48,false,true)}
- })
- // A band of light follows the enamel silhouette, including the moving cusps.
- const shine=document.createElement('canvas')
- shine.width=shine.height=restSize
- layers[1].append(shine)
- const ctx=shine.getContext('2d')
- function sweep(t,live){
-   const phase=(t%6.7-.4)/2.46
-   if(!live||phase<0||phase>1){shine.style.opacity=0;return}
-   const w=restSize,row=w*(.02+ease(phase)*.96)
-   ctx.clearRect(0,0,w,w)
-   ctx.drawImage(idle[1].canvas,0,0)
-   ctx.globalCompositeOperation='source-in'
-   ctx.save()
-   ctx.translate(w*.5,row)
-   ctx.rotate(-.15)
-   const beam=ctx.createLinearGradient(0,-w*.24,0,w*.085)
-   beam.addColorStop(0,'#a7e2ff00')
-   beam.addColorStop(.69,'#7fd1f191')
-   beam.addColorStop(.73,'#ffffffef')
-   beam.addColorStop(.752,'#e3faffde')
-   beam.addColorStop(1,'#75cdf000')
-   ctx.fillStyle=beam
-   ctx.fillRect(-w,-w,2*w,2*w)
-   ctx.restore()
-   ctx.globalCompositeOperation='source-over'
-   shine.style.opacity=.95
- }
-
- const lake=window.lagoon
- let waterTime=-Infinity
- const title=$('.which'),dial=$('.dial'),grids=stage.querySelectorAll('.assembly-grid')
- let intro=0,visible=false,frame=0,time=0,previous=0,tx=0,ty=0,mx=0,my=0
- let cx=0,cy=0,w=0,h=0,dx=0,dy=0,side=0,endSide=0,plane=0,topic=-1
- const coast=$('.horizon'),opening=$('.opening'),lower=$('.lower'),lunar=$('.lunar')
- const captions=stage.querySelectorAll('.assembly-heading,.assembly-parts')
- const models=stage.querySelectorAll('.assembly-model')
- function resize(){
-  const s=stage.getBoundingClientRect(),m=(topic?$('.ceramic-view'):model).getBoundingClientRect()
-  w=s.width;h=s.height
-  side=focus.offsetHeight;endSide=m.height;cx=focus.offsetLeft;cy=focus.offsetTop
-  dx=m.left+m.width/2-s.left-focus.offsetLeft
-  dy=m.top+m.height/2-s.top-focus.offsetTop
-  plane=Math.max(.785*h,focus.offsetTop+side*.49)
-  request()
- }
- function sync(){
-  const next=Number(document.body.dataset.topic==='bridge')
-  if(topic===next)return
-  topic=next
-  if(!reduced.matches){
-   idle[topic].draw.warm(0)
-   const which=topic
-   if(!navigator.connection?.saveData)setTimeout(()=>{
-     if(visible&&which===topic&&intro===0)roll[which].warm(0)
-   },95)
-  }
-  idle[1-topic].draw.clear()
-  roll[1-topic].clear()
-  resize();title.textContent=topic?'Коронка':'Имплант'
-  $('.ride b').textContent=topic?'Установка моста в 3D':'Сборка импланта в 3D'
-  title.animate?.([{opacity:.1,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:reduced.matches?1:430})
-  request()
- }
- new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-topic']})
- sync()
- function switchModel(){
-  const id=topic?'implant':'bridge'
-  choose(id)
-  try {history.replaceState(null,'','#'+id)}catch{}
-  // Keep the service selector on the bay. WebKit may scroll the sticky stage
-  // to its old focus target after a rewind and a quick change of model.
-  if(matchMedia('(pointer:coarse)').matches)this.blur()
-  const anchor=()=>window.scrollTo({top:0,left:0,behavior:'instant'})
-  anchor()
-  requestAnimationFrame(anchor)
-  sync()
- }
- for(const b of document.querySelectorAll('.change button'))b.onclick=switchModel
- function request(){if(!frame&&visible&&!document.hidden)frame=requestAnimationFrame(draw)}
- function draw(now){
-  frame=0
-  if(!visible||document.hidden)return
-  if(intro>=1)return
-  const still=reduced.matches
-  if(!still&&now-previous<11&&intro===0){request();return}
-  const d=still?0:Math.min(60,now-previous);previous=now;time+=d*.001
-  const u=ease(intro),inv=1-u
-  const bridge=topic
-  const catchUp=1-Math.exp(-d/289)
-  mx+=(tx-mx)*catchUp;my+=(ty-my)*catchUp
-  const bob=still?0:Math.sin(time*1.21)*side*.012
-  const shiftX=u*dx+mx*inv, shiftY=u*dy+(bob+my)*inv
-  const dim=side+(endSide-side)*u
-  focus.style.transform='translate(-50%,-50%) translate3d('+shiftX+'px,'+shiftY+'px,0) scale('+(dim/side)+')'
-  const free=intro<(topic?.22:.09)&&!still
-  if(intro>.42&&idle[topic].canvas.classList.contains('live')){idle[topic].draw.clear();idle[topic].canvas.classList.remove('live')}
-  const action=cut((intro-.09)/.91)
-  const spin=(.5-.5*Math.cos(time*(topic?.96:1.09)))*(1-ease(intro/.09))
-  if(free)idle[topic].draw(spin*47)
-  sweep(time,topic&&free&&intro<.01)
-  if(!topic&&intro>.035)roll[0](40*action)
-  if(!topic)focus.style.removeProperty("--veil")
-  if(topic){
-    const join=ease((intro-.12)/.1)
-    idle[1].canvas.style.transform='scale('+(1-(1-14.8/31.4)*ease(intro/.16))+')'
-    idle[1].canvas.style.opacity=still?0:1-join
-    if(intro>.04)roll[1](23*cut((intro-.19)/.81))
-    screens[1].style.opacity=join
-    focus.style.setProperty('--veil',1-ease(intro/.11))
-  }
-  for(const el of layers){el.classList.toggle('active',intro>=(topic?.22:.09));el.classList.toggle('orbit',free)}
-  if(intro<.85&&(still||now-waterTime>=11)){
-   waterTime=now
-   lake?.draw(time,(cx+shiftX)/w,(cy+shiftY)/h,dim/h,
-    (topic?.769:plane/h),topic,free?Number(idle[topic].canvas.dataset.frame||0):0,1-ease(intro/(topic?.13:.47)))
-  }
-  if(!still&&intro<.85)request()
- }
- window.addEventListener("seaready",request)
- let lastIntro=-1
- window.showIntro=t=>{
-  if(t===lastIntro)return
-  lastIntro=intro=t
-  const copy=1-ease(t/.44),parts=ease((t-.49)/.46)
-  // Transform just the visible layers. Avoid invalidating the entire DOM on each frame.
-  const match=ease((t-.93)/.07)
-  coast.style.opacity=1-ease((t-.15)/.7)
-  coast.style.transform='scale('+(1+Math.min(t,.85)*.23)+')'
-  opening.style.opacity=lower.style.opacity=copy
-  opening.style.translate='0 '+(-55*Math.min(t,.44))+'px'
-  lower.style.translate='0 '+((1-copy)*35)+'px'
-  lunar.style.setProperty('--copy',copy)
-  dial.style.setProperty('--parts',parts)
-  for(const el of captions){
-    el.style.opacity=parts
-    el.style.translate='0 '+(28*(1-parts))+'px'
-  }
-  for(const el of models)el.style.opacity=match
-  focus.style.opacity=1-match
-  stage.classList.toggle('lab',t>=.49)
-  stage.classList.toggle('in-studio',t>=.85)
-  if(ocean.inert!==(t>.47))ocean.inert=t>.47
-  for(const el of grids) if(el.inert!==(t<.49))el.inert=t<.49
-  if(t===1){
-   idle.forEach(layer=>layer.draw.clear())
-   roll.forEach(draw=>draw.clear())
-  }
-  request()
- }
- new ResizeObserver(resize).observe(stage)
- new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(visible)resize()}).observe(a)
- stage.addEventListener('pointermove',e=>{
-  if(e.pointerType!=='mouse'||reduced.matches)return
-  tx=16*(e.clientX/w-.5);ty=11*(e.clientY/h-.5)
- },{passive:true})
- stage.addEventListener('pointerleave',()=>{tx=ty=0})
- document.addEventListener('visibilitychange',request)
- reduced.addEventListener('change',resize)
- resize()
- let update=0,art=null
- const watchPrint=new IntersectionObserver(entries=>{
-   for(const e of entries){
-     if(e.isIntersecting)art=e.target
-     else if(art===e.target)art=null
-   }
-   if(art&&!update)update=requestAnimationFrame(track)
- },{rootMargin:'90px'})
- document.querySelectorAll('.pricepanel .print').forEach(el=>watchPrint.observe(el))
- function track(){
-   update=0
-   if(reduced.matches)return
-   const print=art?.getBoundingClientRect()
-   if(print&&print.height&&print.top<innerHeight&&print.bottom>0){
-    const pos=(innerHeight-print.top)/(innerHeight+print.height)-.5
-    art.style.setProperty('--depth',pos*19+'%')
-    art.style.setProperty('--pitch',pos*32+'deg')
-   }
-   if(visible&&intro>.48)dial.style.rotate=(scrollY*.047)+'deg'
- }
- addEventListener('scroll',()=>{if(!update)update=requestAnimationFrame(track)},{passive:true})
- track()
-})()
-
-;
+})();
 const poses=(()=>{
  let pool,serial=0,workerOK=location.protocol!=='file:'&&!!window.Worker&&!!window.createImageBitmap
  const requests=new Map()
@@ -818,7 +547,7 @@ function film(canvas,dir,count,highlight=false,continuous=highlight){
   const i=Math.floor(target),a=frames.get(i>>3),b=frames.get((i+1)>>3)
   if(!a?.decoded)return
   // Blend only adjacent, closely spaced views of a continuous turn, in premultiplied alpha.
-  // Scroll-controlled assembly keeps its individual mechanical poses crisp.
+  // Exact integer positions remain unblended.
   const f=b?.decoded?target-i:0
   ctx.clearRect(0,0,w,h)
   ctx.globalAlpha=1-f
@@ -862,7 +591,8 @@ function film(canvas,dir,count,highlight=false,continuous=highlight){
   load(index)
   load(index+1)
   load(index-1)
-  for(const j of frames.keys())if(Math.abs(j-index)>1){poses.release(frames.get(j));frames.delete(j)}
+  if(!navigator.connection?.saveData&&dir!=='macro')load(index+2)
+  for(const j of frames.keys())if(j<index-1||j>index+2){poses.release(frames.get(j));frames.delete(j)}
   present()
  }
  draw.warm=pose=>{

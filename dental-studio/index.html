@@ -9,21 +9,17 @@
 <link rel="icon" href="mark.svg">
 <link rel="preload" as="image" href="sky.webp">
 <script>
-// Start decoding the first two groups while styles and fonts are being loaded.
-if((/Apple/i.test(navigator.vendor)||/iP(hone|ad|od)/.test(navigator.userAgent)) &&
-  window.Worker && window.createImageBitmap && location.protocol!=='file:' && !document.hidden &&
-  !navigator.connection?.saveData && !matchMedia('(prefers-reduced-motion:reduce)').matches){
- try{
-  const mobile=innerWidth<=720,worker=new Worker('poses.js')
-  const pending=window.initialOptics={worker,mobile,items:[]}
-  worker.onmessage=e=>pending.items.push(e)
-  worker.onerror=()=>{worker.terminate();window.initialOptics=null}
-  for(let i=0;i<2;i++)worker.postMessage({id:i+1,url:'assets/optic-'+(mobile?'m':'d')+'/'+i+'.webp?v=2',
-     w:mobile?704:1088,h:mobile?440:680,cols:2,count:10})
- }catch{}
+// Begin fetching the inline 60 fps stream while the rest of the document parses.
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&!navigator.connection?.saveData){
+ const v=window.heroStream=document.createElement('video')
+ v.playsInline=v.defaultMuted=v.muted=v.loop=true
+ v.setAttribute('playsinline','')
+ v.setAttribute('muted','')
+ v.preload='auto'
+ v.src=innerWidth<=720?'prism-m60.mp4':'prism60.mp4'
 }
 </script>
-<link rel="stylesheet" href="index.css"><script defer src="index.js"></script></head>
+<link rel="stylesheet" href="index.css"><script defer src="index.js?v=60b"></script></head>
 <body id="top" class="home"><svg width="0" height="0" class="sprite" aria-hidden="true"><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M3 12h18M12 3v18"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><path d="M4 3h4l2 5-3 2q2 5 7 7l2-3 5 2v4q0 2-4 1Q5 18 3 7 2 3 4 3Z"/></symbol></svg>
 <header><div class="nav"><a class="brand" href="index.html" aria-label="Дентал-Студио — главная"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><path d="M20 8C11-1 1 6 4 18c1 5 4 17 8 17s3-13 8-13 4 13 8 13 7-12 8-17C39 6 29-1 20 8Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.4"/><path d="M20 8q4 4 8 2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.4"/></svg>Дентал-Студио</a><nav id="links" aria-label="Главное меню">
 <a href="index.html">Главная</a><a href="treatment.html#implant">Имплантация</a><a href="treatment.html#bridge">Протезирование</a></nav>
