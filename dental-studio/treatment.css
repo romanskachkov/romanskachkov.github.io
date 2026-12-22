@@ -2029,3 +2029,21 @@ html:has(.folio[open]){overflow:hidden}
 .assembly-stage{overflow:clip;overflow-anchor:none}
 
 .prices.art-away .print::before,.prices.art-away .print>*{display:none}
+
+@media(prefers-reduced-motion:no-preference){
+ .pricepanel .print .turn.live~img{display:none}
+ .pricepanel .print .turn.cast,.pricepanel .print:before{will-change:transform}
+ .assembly-object .model-pin{will-change:translate,opacity}
+ .assembly-stage .part:after,.voices.lit .voice-stack{will-change:transform}
+ .assembly-stage .horizon{will-change:transform,opacity}
+ .assembly-stage.in-studio .horizon{will-change:auto}
+}
+
+@media(prefers-reduced-motion:no-preference){
+ .voices:before{will-change:transform}
+ .voices:not(.lit) .voice-stage>.quote-art{filter:none}
+}
+/* The bay covers the studio completely during the first half of the approach.
+   Keep geometry measurable and prevent painting invisible models. */
+.assembly-stage:not(.lab) .assembly-grid,
+.assembly-stage:not(.lab) .assembly-object.ready .inner-view{visibility:hidden}

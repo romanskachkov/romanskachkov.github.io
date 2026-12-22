@@ -1938,3 +1938,18 @@ html:has(.folio[open]){overflow:hidden}
  .home .hero .sky,.home .hero .tooth{will-change:transform}
  .home .hero .mist{will-change:opacity}
 }
+
+@media(prefers-reduced-motion:no-preference) and (min-height:561px){
+ .home .care-body{will-change:transform;translate:none}
+ .home .care:focus-within .care-body{transform:none!important}
+ .home .hero{transform:translateZ(0)}
+}
+@media(prefers-reduced-motion:no-preference){
+ .home .care .turn.live~img{display:none}
+ .voices.lit .voice-stack{will-change:transform}
+}
+
+@media(prefers-reduced-motion:no-preference){
+ .voices:before{will-change:transform}
+ .voices:not(.lit) .voice-stage>.quote-art{filter:none}
+}

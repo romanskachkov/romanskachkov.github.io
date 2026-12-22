@@ -359,23 +359,36 @@ const seaTextures=["water-slope.webp"];
    color+=vec3(1.,.97,.91)*spec*(.075+sun*.79)*fade;
    gl_FragColor=vec4(mix(texture2D(coast,photo).rgb,color,fade),1.);
  }`
+ const parallel=gl.getExtension('KHR_parallel_shader_compile')
  const program=gl.createProgram()
  for(const [type,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
   const shader=gl.createShader(type)
   gl.shaderSource(shader,source);gl.compileShader(shader)
-  if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)){console.warn(gl.getShaderInfoLog(shader));return}
   gl.attachShader(program,shader)
+  gl.deleteShader(shader)
  }
  gl.linkProgram(program)
- if(!gl.getProgramParameter(program,gl.LINK_STATUS)){console.warn(gl.getProgramInfoLog(program));return}
- gl.useProgram(program)
- const loc=Object.fromEntries(['object','frame','timer','ratio','aspect','coast','slope','objectMap'].map(n=>[n,gl.getUniformLocation(program,n)]))
- const slot=gl.getAttribLocation(program,'position')
- gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
- gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW)
- gl.enableVertexAttribArray(slot);gl.vertexAttribPointer(slot,2,gl.FLOAT,false,0,0)
+ // Compile water shaders without blocking the first paint.
+ const linked=new Promise(resolve=>{
+   function poll(){
+     if(parallel&&!gl.isContextLost()&&!gl.getProgramParameter(program,parallel.COMPLETION_STATUS_KHR))requestAnimationFrame(poll)
+     else resolve()
+   }
+   poll()
+ })
+ let loc
+ function bind(){
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS)){console.warn(gl.getProgramInfoLog(program));return}
+  gl.useProgram(program)
+  loc=Object.fromEntries(['object','frame','timer','ratio','aspect','coast','slope','objectMap'].map(n=>[n,gl.getUniformLocation(program,n)]))
+  const slot=gl.getAttribLocation(program,'position')
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW)
+  gl.enableVertexAttribArray(slot);gl.vertexAttribPointer(slot,2,gl.FLOAT,false,0,0)
+  return true
+ }
  const textures=[]
- let ready=false,last,queued=0,then=0
+ let ready=false,last,queued=0,then=0,mapUnit=-1
  function size(){
   const w=host.clientWidth,h=host.clientHeight
   if(!w||!h)return
@@ -394,7 +407,8 @@ const seaTextures=["water-slope.webp"];
   gl.uniform1f(loc.timer,t)
   gl.uniform4f(loc.object,x,y,side,level)
   gl.uniform3f(loc.frame,index,bridge,strength)
-  gl.uniform1i(loc.objectMap,contact?0:bridge?3:2)
+  const unit=contact?0:bridge?3:2
+  if(unit!==mapUnit){gl.uniform1i(loc.objectMap,unit);mapUnit=unit}
   gl.drawArrays(gl.TRIANGLES,0,3)
  }
  window.lagoon={draw}
@@ -417,7 +431,8 @@ const seaTextures=["water-slope.webp"];
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img)
- })).then(()=>{
+ })).then(()=>linked).then(()=>{
+   if(!bind()){canvas.hidden=true;return}
    ready=true
    gl.uniform1i(loc.coast,0);gl.uniform1i(loc.slope,1)
    canvas.dataset.renderer='waves'

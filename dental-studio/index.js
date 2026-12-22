@@ -319,7 +319,7 @@ if(options.length){
  }
  rail.addEventListener('scroll',focus,{passive:true});focus()
  const hero=$('.hero'),gem=$('.tooth')
- const sky=$('.sky'),pearl=$('.tooth .pearl'),mist=$('.mist'),care=$('.care')
+ const sky=$('.sky'),pearl=$('.tooth .pearl'),mist=$('.mist'),care=$('.care'),body=$('.care-body')
  const copy=$$('.hero .lead,.side,.hero-bottom'),links=$$('.hero-action,.hero-bottom')
  let zoom=1,grow=1,lastT=-1,covered=false
  function camera(){
@@ -387,7 +387,7 @@ if(options.length){
   if(covered!==(t>=.957)){
     covered=t>=.957
     if(window.optics){optics.covered=covered;optics.sync()}
-    sky.style.visibility=gem.style.visibility=covered?'hidden':''
+    // The opaque mist covers the sky. Retain the existing textures on reverse scroll.
   }
   mist.style.opacity=ease((t-.617)/.34)
   const words=1-ease((t-hold)/(.56-hold))
@@ -395,18 +395,26 @@ if(options.length){
     el.style.opacity=words
     el.style.translate='0 '+(-65*Math.max(0,t-hold))+'px'
   }
-  gem.classList.toggle('polishing',t>0)
-  pearl.style.maskImage=t>=.58?'none':''
+  const fallback=!gem.querySelector('.twin.live60')
+  if(fallback){
+    gem.classList.toggle('polishing',t>0)
+    pearl.style.maskImage=t>=.58?'none':''
+  }
   const edge=1.12-1.26*ease(t/.58)
   if(window.optics)window.optics.polish=edge
-  pearl.style.setProperty('--polish',edge*100+'%')
+  if(fallback)pearl.style.setProperty('--polish',edge*100+'%')
   grow=1+t*.24+ease((t-.5)*2)*1.45
   zoom=1+.18*t
   camera();run()
   const hidden=t>.52
   const unveil=low.matches||travel<=0?1:ease((t-.552)/.438)
-  care.style.setProperty('--unveil',unveil)
-  care.style.setProperty('--corners',((1-unveil)*72)+'px')
+  // Restrict the camera move to the cover, not every descendant of the rail.
+  if(!low.matches&&innerHeight>=561&&travel>0){
+    body.style.transform='translate3d(0,'+((1-unveil)*60)+'svh,0)'
+    body.style.borderTopLeftRadius=body.style.borderTopRightRadius=Math.max(.1,(1-unveil)*72)+'px'
+  }else{
+    body.style.transform=body.style.borderTopLeftRadius=body.style.borderTopRightRadius=''
+  }
   care.style.pointerEvents=unveil<.3?'none':''
   for(const link of links)if(link.inert!==hidden)link.inert=hidden
 
@@ -432,7 +440,7 @@ if(options.length){
    const near=new IntersectionObserver(([entry])=>{
     if(!entry.isIntersecting)return
     near.disconnect()
-    for(const url of ['bay.webp','treatment.html','treatment.css?v=61c','treatment.js?v=61c','crown.webp']){
+    for(const url of ['bay.webp','treatment.html','treatment.css?v=62a','treatment.js?v=62a','crown.webp']){
      const link=document.createElement('link')
      link.rel='prefetch';link.href=url;link.fetchPriority='low'
      document.head.append(link)
@@ -538,9 +546,9 @@ const poses=(()=>{
  return {load,release,draw,prefetch}
 })()
 // A small sliding window of decoded sheets. Paint on demand, including a cold deep-link.
-function film(canvas,dir,count,highlight=false,continuous=highlight){
+function film(canvas,dir,count,highlight=false,continuous=highlight,shadow=null){
  const frames=new Map, ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height
- const cast=dir.startsWith('bridge')?softShadow(canvas,'bridge'):null
+ const cast=shadow||(dir.startsWith('bridge')?softShadow(canvas,'bridge'):null)
  let target=-1,last=-1
  function present(){
   if(target<0||target===last)return
@@ -619,7 +627,8 @@ function softShadow(image,kind){
  const margin=quote?80:58
  const size=()=>{
    const w=image.clientWidth,h=image.clientHeight
-   if(!w||!h)return
+   if(!w||!h){width=0;return}
+   if(w*.4===width&&h*.4===height&&shadow.style.left===image.offsetLeft-margin+'px'&&shadow.style.top===image.offsetTop-margin+'px')return
    unit=.4
    width=w*unit;height=h*unit
    shadow.width=Math.ceil(width+margin*unit*2)
@@ -744,7 +753,7 @@ function softShadow(image,kind){
   card.prepend(c)
   const print=card.matches('.print')
   const cast=softShadow(c,print?'price':'card')
-  const filmFrame=film(c,(i?'p':'i')+size,48,true)
+  const filmFrame=film(c,(i?'p':'i')+size,48,true,true,cast)
   let vis=false,frame=0,last=0,elapsed=0,heat=0
   function start(){if(!frame&&vis&&!document.hidden&&!low.matches)frame=requestAnimationFrame(play)}
   function play(now){
@@ -757,7 +766,6 @@ function softShadow(image,kind){
     const phase=elapsed*(i?.00096:.00112)+i*1.4
     const pos=(1-Math.cos(phase))*.5
     filmFrame(47*pos)
-    if(c.classList.contains("live"))cast()
     if(print){start();return}
     card.style.setProperty('--drift',Math.sin(phase)*1.55+'%')
     card.style.setProperty('--glide',Math.cos(phase)*2+'%')
@@ -767,9 +775,12 @@ function softShadow(image,kind){
   // Decode the first pose just before the card enters, but never animate it offscreen.
   new IntersectionObserver(([e])=>{
     if(e.isIntersecting&&!low.matches&&!navigator.connection?.saveData){
-      filmFrame.warm((1-Math.cos(elapsed*(i?.00096:.00112)+i*1.4))*23.5)
+      // Composite one full-resolution pose and its shadow before first exposure.
+      const pose=(1-Math.cos(elapsed*(i?.00096:.00112)+i*1.4))*23.5
+      if(!vis)filmFrame(pose)
+      else filmFrame.warm(pose)
     }else if(!vis)filmFrame.clear()
-  },{rootMargin:print?'550px':'435px'}).observe(card)
+  },{rootMargin:print?'1370px':'760px'}).observe(card)
   new IntersectionObserver(([e])=>{vis=e.isIntersecting;last=0;start()},{rootMargin:'24px'}).observe(card)
   low.addEventListener('change',start);document.addEventListener('visibilitychange',start)
   if(print)continue
@@ -793,11 +804,12 @@ function softShadow(image,kind){
  let current=0,start,turn
  function advance(dir){
    if(turn)turn.finish()
+   const radius=stack.offsetWidth/2
    const old=entries[current], keyboard=old.contains(document.activeElement)
    old.inert=true
    old.setAttribute('aria-hidden','true')
    current=(current+dir+entries.length)%entries.length
-   root.style.setProperty('--page',current)
+   root.querySelector('.tracklight').style.transform='translateX('+current*100+'%)'
    const item=entries[current]
    item.inert=false
    item.setAttribute('aria-hidden','false')
@@ -805,7 +817,6 @@ function softShadow(image,kind){
    if(keyboard)item.querySelector('button').focus({preventScroll:true})
    if(quiet.matches||!stack.animate)return
    // Adjacent faces rotate about a common axis one half-width behind the front face.
-   const radius=stack.offsetWidth/2
    old.classList.add('departing')
    old.style.transform='translateZ('+radius+'px)'
    item.style.transform='rotateY('+dir*90+'deg) translateZ('+radius+'px)'
@@ -840,12 +851,19 @@ function softShadow(image,kind){
    quote.style.setProperty('--qy',y+'px')
    quote.style.setProperty('--qr',x*.19+'deg')
  }
- root.addEventListener('pointermove',e=>{
-   if(quiet.matches||e.pointerType!=='mouse')return
-   const r=stage.getBoundingClientRect(), small=r.width<720
-   move((small?5:31)*Math.tanh((e.clientX-r.x-r.width*(small?.87:.12))/200),(small?5:24)*Math.tanh((e.clientY-r.y-r.height*(small?.16:.5))/165))
+ let cursorFrame=0,point
+ root.addEventListener('pointermove',event=>{
+   if(quiet.matches||event.pointerType!=='mouse')return
+   point=event
+   if(cursorFrame)return
+   cursorFrame=requestAnimationFrame(()=>{
+     cursorFrame=0
+     const e=point
+     const r=stage.getBoundingClientRect(), small=r.width<720
+     move((small?5:31)*Math.tanh((e.clientX-r.x-r.width*(small?.87:.12))/200),(small?5:24)*Math.tanh((e.clientY-r.y-r.height*(small?.16:.5))/165))
+   })
  },{passive:true})
- root.addEventListener('pointerleave',()=>move(0,0))
+ root.addEventListener('pointerleave',()=>{cancelAnimationFrame(cursorFrame);cursorFrame=0;move(0,0)})
  quiet.addEventListener('change',()=>{turn?.finish();move(0,0)})
 })()
 
@@ -888,7 +906,7 @@ function softShadow(image,kind){
  const cast=softShadow(quote,'quote')
  const silent=matchMedia('(prefers-reduced-motion: reduce)')
  const frames=new Map,w=quote.width,h=quote.height
- const cycle=2*Math.PI,stepMs=1000/60
+ const cycle=2*Math.PI,dialog=document.querySelector('#story')
  const reduced=()=>silent.matches||navigator.connection?.saveData
  let active=false,timer=0,previous=0,clock=0,due=0,painted=false
  function requestFrame(i){
@@ -896,8 +914,18 @@ function softShadow(image,kind){
    const pic=new Image()
    frames.set(i,pic)
    pic.fetchPriority='low';pic.decoding='async'
-   pic.onload=()=>pic.decode().then(()=>pic.usable=true,()=>pic.usable=!!pic.naturalWidth)
-   pic.onerror=()=>frames.delete(i)
+   pic.onload=()=>{
+     pic.usable=!!pic.naturalWidth
+     if(!painted&&!active&&i===0&&pic.usable&&frames.get(0)===pic&&!reduced()){
+       // Prepare the same reflections and shadow as the first visible frame.
+       ctx.drawImage(pic,0,0)
+       light()
+       cast()
+       art.classList.add('rendered')
+       painted=true
+     }
+   }
+   pic.onerror=()=>{if(frames.get(i)===pic)frames.delete(i)}
    motionBank.image(pic,'assets/voice-glass/v'+String(i).padStart(2,'0')+'.webp')
  }
  // Cache the soft light textures once. Move their sampling coordinates each frame.
@@ -949,11 +977,11 @@ function softShadow(image,kind){
  }
  function step(now){
    timer=0
-   if(!active||reduced()||document.hidden||document.querySelector('dialog[open]'))return
+   if(!active||reduced()||document.hidden||dialog.open)return
    timer=requestAnimationFrame(step)
    prepare()
-   if(now<due-4)return
-   due=Math.max(due+stepMs,now+stepMs-2)
+   if(now<due)return
+   due=now+11
    const dt=previous?Math.min(now-previous,34):0
    previous=now
    const phase=clock*.021/44
@@ -996,7 +1024,7 @@ function softShadow(image,kind){
      const pos=Math.floor(24-24*Math.cos(clock*.021/44))
      for(let i=-1;i<=2;i++)requestFrame(pos+i)
    }
- },{rootMargin:'630px'}).observe(root)
+ },{rootMargin:'960px'}).observe(root)
  document.addEventListener('visibilitychange',sync)
  document.querySelector('#story').addEventListener('close',sync)
  silent.addEventListener('change',sync)
