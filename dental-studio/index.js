@@ -145,7 +145,7 @@ if (options.length) {
 }
 
 if (options.length) {
-  document.querySelectorAll('nav a[href^="treatment.html?v=72#"]').forEach(a => a.addEventListener('click', e=>{
+  document.querySelectorAll('nav a[href^="treatment.html?v=73#"]').forEach(a => a.addEventListener('click', e=>{
     if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return
     e.preventDefault()
     choose(a.hash.slice(1))
@@ -616,7 +616,7 @@ const heroPainted=new Promise(resolve=>{
      if(document.hidden||!rail.querySelector('.slide:is(:hover,:focus-visible)'))return
      ready=true
      removeEventListener('scroll',cancel)
-     for(const url of ['treatment.html?v=72','treatment.css?v=72','treatment.js?v=72','bay.webp','crown.webp']){
+     for(const url of ['treatment.html?v=73','treatment.css?v=73','treatment.js?v=73','bay.webp','crown.webp']){
       const link=document.createElement('link')
       link.rel='prefetch';link.href=url;link.fetchPriority='low'
       document.head.append(link)
@@ -702,7 +702,7 @@ const poses=(()=>{
    if(workerOK){
      try{
        if(!pool){
-         pool=window.cardWorker||new Worker('poses.js?v=72');window.cardWorker=null
+         pool=window.cardWorker||new Worker('poses.js?v=73');window.cardWorker=null
          pool.onmessage=({data:{id,frames,sheet}})=>{
            const task=requests.get(id);requests.delete(id)
            if(!task){sheet?.close();frames?.forEach(t=>t.close());return}
@@ -887,10 +887,11 @@ function softShadow(image,kind){
  const tool=document.createElement('div')
  tool.className='instrument'
  tool.setAttribute('aria-hidden','true')
- tool.innerHTML='<div class="reflector"></div>'
+ tool.innerHTML='<div class="reflector"><i></i></div>'
  document.body.append(tool)
  const root=document.documentElement,gem=$('.home .gem')
  const point={x:-1,y:-1}
+ const cardStreamReady=!!window.cardWorker
  const probe=document.createElement('div'),pearl=$('.gem .pearl'),rim=$('.gem .scan-light')
  let lensW=0,lensH=0,pointChanged=false
  let hasLiveScan=()=>false,inside=false,touch=false,timer,work=0,opened=false,began=0,from=0,r=0,mask,place=[.5,.5]
@@ -1007,21 +1008,24 @@ function softShadow(image,kind){
    }
    start()
   }
-  // Decode the first pose just before the card enters, but never animate it offscreen.
-  heroPainted.then(()=>new IntersectionObserver(([e])=>{
-    if(e.isIntersecting&&!low.matches&&!motionChoice.save){
-      // Composite one full-resolution pose and its shadow before first exposure.
-      const pose=(1-Math.cos(elapsed*(i?.00096:.00112)+i*1.4))*23.5
-      if(!vis)filmFrame.stage(pose)
-      else filmFrame.warm(pose)
-    }else if(!vis)filmFrame.clear()
-  },{rootMargin:print?'1370px':'1250px'}).observe(card))
-  // Request the neighbouring poses only on approach. No additional
-  // animation loop while these cards are outside the viewport.
-  new IntersectionObserver(([e])=>{
-    if(!e.isIntersecting||low.matches||motionChoice.save)return
-    filmFrame.warm((1-Math.cos(elapsed*(i?.00096:.00112)+i*1.4))*23.5)
-  },{rootMargin:'170px'}).observe(card)
+  // Both home cards travel into view together. The second card can start
+  // outside a fixed pixel margin, particularly on tall portrait screens.
+  const poseNow=()=>(1-Math.cos(elapsed*(i?.00096:.00112)+i*1.4))*23.5
+  const prime=()=>{
+    if(low.matches||motionChoice.save)return
+    const pose=poseNow()
+    if(!vis)filmFrame.stage(pose)
+    filmFrame.warm(pose)
+  }
+  const buffer=print?1370:Math.max(1250,Math.ceil(innerHeight*2)+300)
+  if(!print&&!scrollY&&!location.hash&&cardStreamReady)prime()
+  const approach=new IntersectionObserver(([e])=>{
+    if(e.isIntersecting)prime()
+    else if(!vis)filmFrame.clear()
+  },{rootMargin:buffer+'px'})
+  // The translated cover clips the lower card on portrait screens.
+  // Observe the section itself for staging, each card only for playback.
+  approach.observe(print?card:card.closest('.care')||card)
   new IntersectionObserver(([e])=>{vis=e.isIntersecting;last=0;start()},{rootMargin:'24px'}).observe(card)
   low.addEventListener('change',start);document.addEventListener('visibilitychange',start)
   document.querySelector('#story')?.addEventListener('close',()=>{last=0;start()})

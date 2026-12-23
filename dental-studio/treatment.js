@@ -145,7 +145,7 @@ if (options.length) {
 }
 
 if (options.length) {
-  document.querySelectorAll('nav a[href^="treatment.html?v=72#"]').forEach(a => a.addEventListener('click', e=>{
+  document.querySelectorAll('nav a[href^="treatment.html?v=73#"]').forEach(a => a.addEventListener('click', e=>{
     if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return
     e.preventDefault()
     choose(a.hash.slice(1))
@@ -319,7 +319,7 @@ const poses=(()=>{
    if(workerOK){
      try{
        if(!pool){
-         pool=window.stageWorker||new Worker('poses.js?v=72');window.stageWorker=null
+         pool=window.stageWorker||new Worker('poses.js?v=73');window.stageWorker=null
          pool.onmessage=({data:{id,frames,sheet}})=>{
            const task=requests.get(id);requests.delete(id)
            if(!task){sheet?.close();frames?.forEach(t=>t.close());return}
@@ -1018,8 +1018,14 @@ seaTextures.push(...["water-implant.webp","water-crown.webp"]);
  }
  function resume(){if(contact&&!queued)queued=requestAnimationFrame(evening)}
  const assets=[host.dataset.environment,...seaTextures.slice(0,contact?1:3)]
+ // Decode in parallel, but keep simultaneous large texture uploads out
+ // of the same frame. The static coast stays in place until all are ready.
+ let uploads=Promise.resolve()
  Promise.all(assets.map(async(src,i)=>{
    const img=new Image();img.fetchPriority='low';img.src=src;await img.decode()
+   const turn=uploads
+   uploads=turn.then(()=>new Promise(resolve=>requestAnimationFrame(resolve)))
+   await turn
    gl.activeTexture(gl.TEXTURE0+i)
    const texture=gl.createTexture()
    textures.push(texture)
@@ -1113,6 +1119,7 @@ seaTextures.push(...["water-implant.webp","water-crown.webp"]);
  shine.width=shine.height=restSize
  layers[1].append(shine)
  const ctx=shine.getContext('2d')
+ let beam
  function sweep(t,live){
    const phase=(t%6.7-.4)/2.46
    if(!live||phase<0||phase>1){shine.style.opacity=0;return}
@@ -1123,12 +1130,14 @@ seaTextures.push(...["water-implant.webp","water-crown.webp"]);
    ctx.save()
    ctx.translate(w*.5,row)
    ctx.rotate(-.15)
-   const beam=ctx.createLinearGradient(0,-w*.24,0,w*.085)
-   beam.addColorStop(0,'#a7e2ff00')
-   beam.addColorStop(.69,'#7fd1f191')
-   beam.addColorStop(.73,'#ffffffef')
-   beam.addColorStop(.752,'#e3faffde')
-   beam.addColorStop(1,'#75cdf000')
+   if(!beam){
+    beam=ctx.createLinearGradient(0,-w*.24,0,w*.085)
+    beam.addColorStop(0,'#a7e2ff00')
+    beam.addColorStop(.69,'#7fd1f191')
+    beam.addColorStop(.73,'#ffffffef')
+    beam.addColorStop(.752,'#e3faffde')
+    beam.addColorStop(1,'#75cdf000')
+   }
    ctx.fillStyle=beam
    ctx.fillRect(-w,-w,2*w,2*w)
    ctx.restore()
