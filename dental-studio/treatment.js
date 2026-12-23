@@ -145,7 +145,7 @@ if (options.length) {
 }
 
 if (options.length) {
-  document.querySelectorAll('nav a[href^="treatment.html?v=68#"]').forEach(a => a.addEventListener('click', e=>{
+  document.querySelectorAll('nav a[href^="treatment.html?v=69#"]').forEach(a => a.addEventListener('click', e=>{
     if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return
     e.preventDefault()
     choose(a.hash.slice(1))
@@ -319,7 +319,7 @@ const poses=(()=>{
    if(workerOK){
      try{
        if(!pool){
-         pool=window.stageWorker||new Worker('poses.js?v=68');window.stageWorker=null
+         pool=window.stageWorker||new Worker('poses.js?v=69');window.stageWorker=null
          pool.onmessage=({data:{id,frames,sheet}})=>{
            const task=requests.get(id);requests.delete(id)
            if(!task){sheet?.close();frames?.forEach(t=>t.close());return}
@@ -354,6 +354,7 @@ const poses=(()=>{
 function film(canvas,dir,count,highlight=false,continuous=highlight,shadow=null){
  const frames=new Map, ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height
  const cast=shadow||(dir.startsWith('bridge')?softShadow(canvas,'bridge'):null)
+ let lastSheet=-1,lastDirection=0,light=null
  let target=-1,last=-1,parked=false
  function present(){
   if(target<0||target===last)return
@@ -362,6 +363,7 @@ function film(canvas,dir,count,highlight=false,continuous=highlight,shadow=null)
   // Blend only adjacent, closely spaced views of a continuous turn, in premultiplied alpha.
   // Exact integer positions remain unblended.
   const f=b?.decoded?target-i:0
+  if(i+f===last&&!highlight)return
   ctx.clearRect(0,0,w,h)
   ctx.globalAlpha=1-f
   poses.draw(ctx,a,i%8,4,w,h)
@@ -375,15 +377,19 @@ function film(canvas,dir,count,highlight=false,continuous=highlight,shadow=null)
   // Source-atop preserves every alpha value of the actual, currently drawn model.
   if(highlight){
     const x=(target/(count-1)*1.28-.14)*w
-    const light=ctx.createLinearGradient(x-w*.17,h*.42,x+w*.17,h*.53)
-    light.addColorStop(0,'#cdedff00')
-    light.addColorStop(.46,'#ecfbff26')
-    light.addColorStop(.56,'#ffffff64')
-    light.addColorStop(.63,'#ffffff26')
-    light.addColorStop(1,'#cdedff00')
+    if(!light){
+      light=ctx.createLinearGradient(-w*.17,h*.42,w*.17,h*.53)
+      light.addColorStop(0,'#cdedff00')
+      light.addColorStop(.46,'#ecfbff26')
+      light.addColorStop(.56,'#ffffff64')
+      light.addColorStop(.63,'#ffffff26')
+      light.addColorStop(1,'#cdedff00')
+    }
+    ctx.translate(x,0)
     ctx.globalCompositeOperation='source-atop'
     ctx.fillStyle=light
-    ctx.fillRect(0,0,w,h)
+    ctx.fillRect(-x,0,w,h)
+    ctx.resetTransform()
     ctx.globalCompositeOperation='source-over'
   }
   cast?.()
@@ -404,14 +410,18 @@ function film(canvas,dir,count,highlight=false,continuous=highlight,shadow=null)
   const index=target>>3
   // Lead in the direction of travel, including reverse scroll and card turnarounds.
   const direction=last>=0&&next<last?-1:1
-  load(index)
-  load(index+direction)
-  load(index-direction)
-  const ahead=dir!=='macro'&&!motionChoice.save?2:1
-  if(ahead>1)load(index+direction*2)
-  for(const j of frames.keys()){
-    const d=(j-index)*direction
-    if(d < -1||d>ahead){poses.release(frames.get(j));frames.delete(j)}
+  // Sliding window changes only at an atlas boundary or a reversal.
+  if(index!==lastSheet||direction!==lastDirection){
+    lastSheet=index;lastDirection=direction
+    load(index)
+    load(index+direction)
+    load(index-direction)
+    const ahead=dir!=='macro'&&!motionChoice.save?2:1
+    if(ahead>1)load(index+direction*2)
+    for(const j of frames.keys()){
+      const d=(j-index)*direction
+      if(d < -1||d>ahead){poses.release(frames.get(j));frames.delete(j)}
+    }
   }
   present()
  }
@@ -427,6 +437,7 @@ function film(canvas,dir,count,highlight=false,continuous=highlight,shadow=null)
  }
  // Retain the last displayed sheet and its neighbour when switching services.
  draw.park=(reverse=false)=>{
+  lastSheet=-1
   parked=true
   const idx=Math.max(0,target)>>3
   for(const j of frames.keys())if(j!==idx&&j!==idx+(reverse?-1:1)){poses.release(frames.get(j));frames.delete(j)}
@@ -438,7 +449,7 @@ function film(canvas,dir,count,highlight=false,continuous=highlight,shadow=null)
   load(0)
   present()
  }
- draw.clear=()=>{for(const item of frames.values())poses.release(item);frames.clear();target=last=-1;parked=false}
+ draw.clear=()=>{lastSheet=-1;for(const item of frames.values())poses.release(item);frames.clear();target=last=-1;parked=false}
  return draw
 }
 
@@ -1614,24 +1625,24 @@ if(location.hash==='#prices' && performance.getEntriesByType('navigation')[0]?.t
  let active=false,timer=0,previous=0,clock=0,due=0,painted=false
  function requestFrame(i){
    if(i<0||i>48||frames.has(i))return
-   const pic=new Image()
-   frames.set(i,pic)
-   pic.fetchPriority='low';pic.decoding='async'
-   pic.onload=async()=>{
-     try{await pic.decode()}catch{}
-     if(frames.get(i)!==pic)return
-     pic.usable=!!pic.naturalWidth
-     if(!painted&&!active&&i===0&&pic.usable&&frames.get(0)===pic&&!reduced()){
-       // Prepare the same reflections and shadow as the first visible frame.
-       ctx.drawImage(pic,0,0)
+   // Unpack and decode review images off the UI thread, like the dental
+   // views. Release every transferred bitmap when it leaves the window.
+   const url='assets/voice-glass/v'+String(i).padStart(2,'0')+'.webp'
+   const frame=poses.load(url,w,h,1,1,()=>{
+     if(!painted&&!active&&i===0&&frames.get(0)===frame&&!reduced()){
+       prepare()
+       ctx.drawImage(frame.image,0,0)
        light()
        cast()
        art.classList.add('rendered')
        painted=true
      }
-   }
-   pic.onerror=()=>{if(frames.get(i)===pic)frames.delete(i)}
-   motionBank.image(pic,'assets/voice-glass/v'+String(i).padStart(2,'0')+'.webp')
+   })
+   frames.set(i,frame)
+ }
+ function releaseFrame(i){
+   poses.release(frames.get(i))
+   frames.delete(i)
  }
  // Cache the soft light textures once. Move their sampling coordinates each frame.
  const lightMaps=[]
@@ -1694,17 +1705,17 @@ if(location.hash==='#prices' && performance.getEntriesByType('navigation')[0]?.t
    const dir=Math.sin(phase)<0?-1:1
    requestFrame(j);requestFrame(j+1)
    for(let n=1;n<=5;n++)requestFrame(j+n*dir)
-   for(const key of frames.keys())if(Math.abs(j-key)>6)frames.delete(key)
+   for(const key of frames.keys())if(Math.abs(j-key)>6)releaseFrame(key)
    const a=frames.get(j),b=frames.get(j+1)
-   const mix=a?.usable&&b?.usable?f:0
-   const base=a?.usable?a:[...frames.values()].find(img=>img.usable)
+   const mix=a?.decoded&&b?.decoded?f:0
+   const base=(a?.decoded?a:[...frames.values()].find(frame=>frame.decoded))?.image
    if(!base)return
    ctx.clearRect(0,0,w,h)
    ctx.globalAlpha=1-mix
    ctx.drawImage(base,0,0)
    if(mix){
      ctx.globalCompositeOperation='lighter'
-     ctx.globalAlpha=mix;ctx.drawImage(b,0,0)
+     ctx.globalAlpha=mix;ctx.drawImage(b.image,0,0)
      ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1
    }
    clock+=dt
@@ -1723,7 +1734,7 @@ if(location.hash==='#prices' && performance.getEntriesByType('navigation')[0]?.t
    sync()
  }).observe(root.querySelector('.voice-stage'))
  new IntersectionObserver(([item])=>{
-   if(!item.isIntersecting){frames.clear();return}
+   if(!item.isIntersecting){for(const i of frames.keys())releaseFrame(i);return}
    if(!reduced()){
      prepare()
      const pos=Math.floor(24-24*Math.cos(clock*.021/44))

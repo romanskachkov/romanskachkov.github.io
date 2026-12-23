@@ -145,7 +145,7 @@ if (options.length) {
 }
 
 if (options.length) {
-  document.querySelectorAll('nav a[href^="treatment.html?v=68#"]').forEach(a => a.addEventListener('click', e=>{
+  document.querySelectorAll('nav a[href^="treatment.html?v=69#"]').forEach(a => a.addEventListener('click', e=>{
     if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return
     e.preventDefault()
     choose(a.hash.slice(1))
@@ -600,7 +600,7 @@ const heroPainted=new Promise(resolve=>{
    const near=new IntersectionObserver(([entry])=>{
     if(!entry.isIntersecting)return
     near.disconnect()
-    for(const url of ['bay.webp','treatment.html?v=68','treatment.css?v=68','treatment.js?v=68','crown.webp']){
+    for(const url of ['bay.webp','treatment.html?v=69','treatment.css?v=69','treatment.js?v=69','crown.webp']){
      const link=document.createElement('link')
      link.rel='prefetch';link.href=url;link.fetchPriority='low'
      document.head.append(link)
@@ -682,7 +682,7 @@ const poses=(()=>{
    if(workerOK){
      try{
        if(!pool){
-         pool=new Worker('poses.js?v=68')
+         pool=new Worker('poses.js?v=69')
          pool.onmessage=({data:{id,frames,sheet}})=>{
            const task=requests.get(id);requests.delete(id)
            if(!task){sheet?.close();frames?.forEach(t=>t.close());return}
@@ -717,6 +717,7 @@ const poses=(()=>{
 function film(canvas,dir,count,highlight=false,continuous=highlight,shadow=null){
  const frames=new Map, ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height
  const cast=shadow||(dir.startsWith('bridge')?softShadow(canvas,'bridge'):null)
+ let lastSheet=-1,lastDirection=0,light=null
  let target=-1,last=-1
  function present(){
   if(target<0||target===last)return
@@ -725,6 +726,7 @@ function film(canvas,dir,count,highlight=false,continuous=highlight,shadow=null)
   // Blend only adjacent, closely spaced views of a continuous turn, in premultiplied alpha.
   // Exact integer positions remain unblended.
   const f=b?.decoded?target-i:0
+  if(i+f===last&&!highlight)return
   ctx.clearRect(0,0,w,h)
   ctx.globalAlpha=1-f
   poses.draw(ctx,a,i%8,4,w,h)
@@ -738,15 +740,19 @@ function film(canvas,dir,count,highlight=false,continuous=highlight,shadow=null)
   // Source-atop preserves every alpha value of the actual, currently drawn model.
   if(highlight){
     const x=(target/(count-1)*1.28-.14)*w
-    const light=ctx.createLinearGradient(x-w*.17,h*.42,x+w*.17,h*.53)
-    light.addColorStop(0,'#cdedff00')
-    light.addColorStop(.46,'#ecfbff26')
-    light.addColorStop(.56,'#ffffff64')
-    light.addColorStop(.63,'#ffffff26')
-    light.addColorStop(1,'#cdedff00')
+    if(!light){
+      light=ctx.createLinearGradient(-w*.17,h*.42,w*.17,h*.53)
+      light.addColorStop(0,'#cdedff00')
+      light.addColorStop(.46,'#ecfbff26')
+      light.addColorStop(.56,'#ffffff64')
+      light.addColorStop(.63,'#ffffff26')
+      light.addColorStop(1,'#cdedff00')
+    }
+    ctx.translate(x,0)
     ctx.globalCompositeOperation='source-atop'
     ctx.fillStyle=light
-    ctx.fillRect(0,0,w,h)
+    ctx.fillRect(-x,0,w,h)
+    ctx.resetTransform()
     ctx.globalCompositeOperation='source-over'
   }
   cast?.()
@@ -766,14 +772,18 @@ function film(canvas,dir,count,highlight=false,continuous=highlight,shadow=null)
   const index=target>>3
   // Lead in the direction of travel, including reverse scroll and card turnarounds.
   const direction=last>=0&&next<last?-1:1
-  load(index)
-  load(index+direction)
-  load(index-direction)
-  const ahead=dir!=='macro'&&!motionChoice.save?2:1
-  if(ahead>1)load(index+direction*2)
-  for(const j of frames.keys()){
-    const d=(j-index)*direction
-    if(d < -1||d>ahead){poses.release(frames.get(j));frames.delete(j)}
+  // Sliding window changes only at an atlas boundary or a reversal.
+  if(index!==lastSheet||direction!==lastDirection){
+    lastSheet=index;lastDirection=direction
+    load(index)
+    load(index+direction)
+    load(index-direction)
+    const ahead=dir!=='macro'&&!motionChoice.save?2:1
+    if(ahead>1)load(index+direction*2)
+    for(const j of frames.keys()){
+      const d=(j-index)*direction
+      if(d < -1||d>ahead){poses.release(frames.get(j));frames.delete(j)}
+    }
   }
   present()
  }
@@ -782,7 +792,7 @@ function film(canvas,dir,count,highlight=false,continuous=highlight,shadow=null)
   load(idx)
   if(!motionChoice.save)load(idx+1)
  }
- draw.clear=()=>{for(const item of frames.values())poses.release(item);frames.clear();target=last=-1}
+ draw.clear=()=>{lastSheet=-1;for(const item of frames.values())poses.release(item);frames.clear();target=last=-1}
  return draw
 }
 
@@ -852,11 +862,13 @@ function softShadow(image,kind){
  const root=document.documentElement,gem=$('.home .gem')
  const point={x:-1,y:-1}
  const probe=document.createElement('div'),pearl=$('.gem .pearl'),rim=$('.gem .scan-light')
- let inside=false,touch=false,timer,work=0,opened=false,began=0,from=0,r=0,mask,place=[.5,.5]
+ let hasLiveScan=()=>false,inside=false,touch=false,timer,work=0,opened=false,began=0,from=0,r=0,mask,place=[.5,.5]
  const hide=()=>{tool.classList.remove('press','testing');root.classList.remove('with-tool');inside=false;animate()}
  function animate(){if(!work&&gem)work=requestAnimationFrame(render)}
  if(gem){
-  probe.className='probe';gem.append(probe)
+  probe.className='probe';probe.append(document.createElement('i'));gem.append(probe)
+  const twin=gem.querySelector('.twin')
+  hasLiveScan=()=>twin.classList.contains('live60')
   const enamel=gem.querySelector('.enamel')
   enamel.style.setProperty('--contour','url("'+'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAARAAAAFUCAMAAADbHZNdAAABL1BMVEVMaXH///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////82C+reAAAAZHRSTlMAgJu1M0pkBA4ezOHx+wMBDP4GEhgrNEwHV3F9mBS8JvcbL6PcxkbzPONVYHB7louwI6bJv0LV3u7o+vZmjbL80+04UGv9dluRhqyhu8Xa0p2Bp+z05fi2zuLKwd/p79fm8vX5J7EsigAAAAlwSFlzAAAD6AAAA+gBtXtSawAADnZJREFUeJztnWdb2zwUhtUW6tC+SAkUCCPsvVMIowXCbtmjey/+/294L8uSLSu2M7BsiZznQ/vN6LpzniNZks9BCAQCgUAgEAgEAoFAIBAIBAKBQCAQCAQCgUAgEChNEWxxYYKaWcQhkc9muLL5psVCsEuiMNLGNVJgWPRmQmJ/IKYwGImh0Rau0SGGRWMmBFvxDs6hYcNgJKYnW7kmpxkWm0mHjkgI7shmYvzBXBo2DEZidu4p19wswzI61PaiUz8kBHdkO1+0OT9YLEycJw6NUhiMxPzCI66FeYZlcrqlq0iRII2E7cEXu1qm4wxigjs6i/sUBiOxtPiYa3GJYZmbbS1120g0ChKCO2wc3aXW2XiDGGdHRifnFlwSL5efcC2/ZFgW5p/29pS6uzQKEmyHR1d3qaf36bwYxPd3DskXhqZn55c4idWVZ1wrqwzL4lJ/31ZvDwsSpIGwEx49vVt9/UtCEMfhHCvT1tL69NHjJw6JtfXnXOtrDMvy2MB2fx8LEg1sQ2weNDz6+rcHxrwg3necc78wcYE8oxQ2N/7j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'+'")')
   enamel.classList.add('ready')
@@ -874,6 +886,7 @@ function softShadow(image,kind){
  function render(t){
   work=0
 
+  if(!inside&&!opened&&!r)return
   const box=gem.getBoundingClientRect()
   // The visible scanner shares the tooth's local coordinates, including camera zoom.
   const gw=gem.clientWidth,gh=gem.clientHeight,radius=Math.min(gw*.235,136)
@@ -893,9 +906,13 @@ function softShadow(image,kind){
    window.optics.x=place[0];window.optics.y=place[1]
    window.optics.r=r*radius/Math.max(1,gh)
   }
-  gem.style.setProperty('--scope',(r*radius).toFixed(2)+'px')
-  pearl.style.setProperty('--rx',(place[0]*100).toFixed(3)+'%')
-  pearl.style.setProperty('--ry',(place[1]*100).toFixed(3)+'%')
+  // The WebGL shader already clips the live lens. Only the fallback
+  // needs a CSS clip, scoped to the enamel image rather than the whole gem.
+  if(!hasLiveScan()){
+   pearl.style.setProperty('--scope',(r*radius).toFixed(2)+'px')
+   pearl.style.setProperty('--rx',(place[0]*100).toFixed(3)+'%')
+   pearl.style.setProperty('--ry',(place[1]*100).toFixed(3)+'%')
+  }
   const pos='translate3d('+(place[0]*gw)+'px,'+(place[1]*gh)+'px,0) scale('+r+')'
   probe.style.transform=rim.style.transform=pos
   probe.style.opacity=rim.style.opacity=r
@@ -1091,24 +1108,24 @@ function softShadow(image,kind){
  let active=false,timer=0,previous=0,clock=0,due=0,painted=false
  function requestFrame(i){
    if(i<0||i>48||frames.has(i))return
-   const pic=new Image()
-   frames.set(i,pic)
-   pic.fetchPriority='low';pic.decoding='async'
-   pic.onload=async()=>{
-     try{await pic.decode()}catch{}
-     if(frames.get(i)!==pic)return
-     pic.usable=!!pic.naturalWidth
-     if(!painted&&!active&&i===0&&pic.usable&&frames.get(0)===pic&&!reduced()){
-       // Prepare the same reflections and shadow as the first visible frame.
-       ctx.drawImage(pic,0,0)
+   // Unpack and decode review images off the UI thread, like the dental
+   // views. Release every transferred bitmap when it leaves the window.
+   const url='assets/voice-glass/v'+String(i).padStart(2,'0')+'.webp'
+   const frame=poses.load(url,w,h,1,1,()=>{
+     if(!painted&&!active&&i===0&&frames.get(0)===frame&&!reduced()){
+       prepare()
+       ctx.drawImage(frame.image,0,0)
        light()
        cast()
        art.classList.add('rendered')
        painted=true
      }
-   }
-   pic.onerror=()=>{if(frames.get(i)===pic)frames.delete(i)}
-   motionBank.image(pic,'assets/voice-glass/v'+String(i).padStart(2,'0')+'.webp')
+   })
+   frames.set(i,frame)
+ }
+ function releaseFrame(i){
+   poses.release(frames.get(i))
+   frames.delete(i)
  }
  // Cache the soft light textures once. Move their sampling coordinates each frame.
  const lightMaps=[]
@@ -1171,17 +1188,17 @@ function softShadow(image,kind){
    const dir=Math.sin(phase)<0?-1:1
    requestFrame(j);requestFrame(j+1)
    for(let n=1;n<=5;n++)requestFrame(j+n*dir)
-   for(const key of frames.keys())if(Math.abs(j-key)>6)frames.delete(key)
+   for(const key of frames.keys())if(Math.abs(j-key)>6)releaseFrame(key)
    const a=frames.get(j),b=frames.get(j+1)
-   const mix=a?.usable&&b?.usable?f:0
-   const base=a?.usable?a:[...frames.values()].find(img=>img.usable)
+   const mix=a?.decoded&&b?.decoded?f:0
+   const base=(a?.decoded?a:[...frames.values()].find(frame=>frame.decoded))?.image
    if(!base)return
    ctx.clearRect(0,0,w,h)
    ctx.globalAlpha=1-mix
    ctx.drawImage(base,0,0)
    if(mix){
      ctx.globalCompositeOperation='lighter'
-     ctx.globalAlpha=mix;ctx.drawImage(b,0,0)
+     ctx.globalAlpha=mix;ctx.drawImage(b.image,0,0)
      ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1
    }
    clock+=dt
@@ -1200,7 +1217,7 @@ function softShadow(image,kind){
    sync()
  }).observe(root.querySelector('.voice-stage'))
  heroPainted.then(()=>new IntersectionObserver(([item])=>{
-   if(!item.isIntersecting){frames.clear();return}
+   if(!item.isIntersecting){for(const i of frames.keys())releaseFrame(i);return}
    if(!reduced()){
      prepare()
      const pos=Math.floor(24-24*Math.cos(clock*.021/44))

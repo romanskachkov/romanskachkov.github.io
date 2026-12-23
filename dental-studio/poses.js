@@ -78,7 +78,7 @@ const packed = (() => {
   c.name=name
   c.keys.forEach((url,i)=>byPath.set(url,[c,i]))
  }
- let gl,surface,decoder,job,tail=Promise.resolve(),disabled=false
+ let gl,surface,decoder,format,job,tail=Promise.resolve(),disabled=false
  function begin(c){
   if(downloads.has(c))return downloads.get(c)
   const bytes=new Uint8Array(c.ends[c.ends.length-1])
@@ -154,7 +154,13 @@ const packed = (() => {
   gl.clear(gl.COLOR_BUFFER_BIT)
   job={w,h,cols,n:0}
   if(!decoder||decoder.state==='closed')decoder=new VideoDecoder({output:raster,error:e=>{job.error=e}})
-  decoder.configure({codec:c.codec,codedWidth:w*2,codedHeight:h,optimizeForLatency:true})
+  // Each atlas starts with a key frame. Reuse the flushed decoder across
+  // adjacent groups of identical dimensions, including on reverse scroll.
+  const nextFormat=c.codec+':'+w+'x'+h
+  if(decoder.state!=='configured'||format!==nextFormat){
+    decoder.configure({codec:c.codec,codedWidth:w*2,codedHeight:h,optimizeForLatency:true})
+    format=nextFormat
+  }
   let pos=idx?c.ends[idx-1]:0,count=0
   while(pos<c.ends[idx]){
    const size=bytes[pos]*65536+bytes[pos+1]*256+bytes[pos+2]
