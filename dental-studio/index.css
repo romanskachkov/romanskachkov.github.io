@@ -1359,6 +1359,8 @@ html:has(.folio[open]){overflow:hidden}
  .home .care .turn{will-change:transform}
  .home .hero .sky,.home .hero .tooth{will-change:transform}
  .home .hero .mist{will-change:opacity}
+ .home .hero .lead{will-change:opacity,transform,translate}
+ .home .hero .gem{will-change:transform}
 }
 
 @media(prefers-reduced-motion:no-preference) and (min-height:561px){

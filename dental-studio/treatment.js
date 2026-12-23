@@ -145,7 +145,7 @@ if (options.length) {
 }
 
 if (options.length) {
-  document.querySelectorAll('nav a[href^="treatment.html?v=69#"]').forEach(a => a.addEventListener('click', e=>{
+  document.querySelectorAll('nav a[href^="treatment.html?v=70#"]').forEach(a => a.addEventListener('click', e=>{
     if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return
     e.preventDefault()
     choose(a.hash.slice(1))
@@ -319,7 +319,7 @@ const poses=(()=>{
    if(workerOK){
      try{
        if(!pool){
-         pool=window.stageWorker||new Worker('poses.js?v=69');window.stageWorker=null
+         pool=window.stageWorker||new Worker('poses.js?v=70');window.stageWorker=null
          pool.onmessage=({data:{id,frames,sheet}})=>{
            const task=requests.get(id);requests.delete(id)
            if(!task){sheet?.close();frames?.forEach(t=>t.close());return}
@@ -1462,15 +1462,22 @@ seaTextures.push(...["water-implant.webp","water-crown.webp"]);
    }
    start()
   }
-  // Decode the first pose just before the card enters, but never animate it offscreen.
+  // The other tab has display:none. Observe the shared pricing section
+  // so switching never has to start a cold decode on the click frame.
+  const panel=card.closest('.pricepanel')
   new IntersectionObserver(([e])=>{
     if(e.isIntersecting&&!low.matches&&!motionChoice.save){
-      // Composite one full-resolution pose and its shadow before first exposure.
       const pose=(1-Math.cos(elapsed*(i?.00096:.00112)+i*1.4))*23.5
-      if(!vis)filmFrame(pose)
+      if(!vis&&!panel?.hidden)filmFrame(pose)
       else filmFrame.warm(pose)
+      if(panel?.hidden){
+        const bg=new Image()
+        bg.decoding='async';bg.fetchPriority='low'
+        bg.src=i?'pearl1.webp':'pearl0.webp'
+        bg.decode?.().catch(()=>{})
+      }
     }else if(!vis)filmFrame.clear()
-  },{rootMargin:print?'760px':'760px'}).observe(card)
+  },{rootMargin:'760px'}).observe(card.closest('.prices')||card)
   new IntersectionObserver(([e])=>{vis=e.isIntersecting;last=0;start()},{rootMargin:'24px'}).observe(card)
   low.addEventListener('change',start);document.addEventListener('visibilitychange',start)
   document.querySelector('#story')?.addEventListener('close',()=>{last=0;start()})

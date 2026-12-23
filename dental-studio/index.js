@@ -145,7 +145,7 @@ if (options.length) {
 }
 
 if (options.length) {
-  document.querySelectorAll('nav a[href^="treatment.html?v=69#"]').forEach(a => a.addEventListener('click', e=>{
+  document.querySelectorAll('nav a[href^="treatment.html?v=70#"]').forEach(a => a.addEventListener('click', e=>{
     if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return
     e.preventDefault()
     choose(a.hash.slice(1))
@@ -553,7 +553,7 @@ const heroPainted=new Promise(resolve=>{
   const words=1-ease((t-hold)/(.56-hold))
   for(const el of copy){
     el.style.opacity=words
-    el.style.translate='0 '+(-65*Math.max(0,t-hold))+'px'
+    el.style.translate='0 '+(-65*Math.max(0,Math.min(t,.56)-hold))+'px'
   }
   const fallback=!twinLive?.classList.contains('live60')
   if(fallback){
@@ -600,7 +600,7 @@ const heroPainted=new Promise(resolve=>{
    const near=new IntersectionObserver(([entry])=>{
     if(!entry.isIntersecting)return
     near.disconnect()
-    for(const url of ['bay.webp','treatment.html?v=69','treatment.css?v=69','treatment.js?v=69','crown.webp']){
+    for(const url of ['bay.webp','treatment.html?v=70','treatment.css?v=70','treatment.js?v=70','crown.webp']){
      const link=document.createElement('link')
      link.rel='prefetch';link.href=url;link.fetchPriority='low'
      document.head.append(link)
@@ -682,7 +682,7 @@ const poses=(()=>{
    if(workerOK){
      try{
        if(!pool){
-         pool=new Worker('poses.js?v=69')
+         pool=new Worker('poses.js?v=70')
          pool.onmessage=({data:{id,frames,sheet}})=>{
            const task=requests.get(id);requests.delete(id)
            if(!task){sheet?.close();frames?.forEach(t=>t.close());return}
@@ -976,7 +976,7 @@ function softShadow(image,kind){
       if(!vis)filmFrame(pose)
       else filmFrame.warm(pose)
     }else if(!vis)filmFrame.clear()
-  },{rootMargin:print?'1370px':'760px'}).observe(card))
+  },{rootMargin:print?'1370px':'1250px'}).observe(card))
   new IntersectionObserver(([e])=>{vis=e.isIntersecting;last=0;start()},{rootMargin:'24px'}).observe(card)
   low.addEventListener('change',start);document.addEventListener('visibilitychange',start)
   document.querySelector('#story')?.addEventListener('close',()=>{last=0;start()})
@@ -1223,7 +1223,7 @@ function softShadow(image,kind){
      const pos=Math.floor(24-24*Math.cos(clock*.021/44))
      for(let i=-1;i<=5;i++)requestFrame(pos+i)
    }
- },{rootMargin:'380px'}).observe(root))
+ },{rootMargin:'160px'}).observe(root))
  document.addEventListener('visibilitychange',sync)
  document.querySelector('#story').addEventListener('close',sync)
  silent.addEventListener('change',sync)
