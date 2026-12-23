@@ -136,7 +136,7 @@ if (options.length) {
 }
 
 if (options.length) {
-  document.querySelectorAll('nav a[href^="treatment.html#"]').forEach(a => a.addEventListener('click', e=>{
+  document.querySelectorAll('nav a[href^="treatment.html?v=65#"]').forEach(a => a.addEventListener('click', e=>{
     if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return
     e.preventDefault()
     choose(a.hash.slice(1))
@@ -256,6 +256,7 @@ const heroPainted=new Promise(resolve=>{
   gl.viewport(0,0,layer.width,layer.height)
   return true
  }
+ let uploadedTime=-1
  function paint(t){
   af=0
   if(!running)return
@@ -266,7 +267,10 @@ const heroPainted=new Promise(resolve=>{
   if(v.readyState>=2&&v.videoWidth&&t-last>=9.5){
    last=t
    try{
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,v)
+    if(uploadedTime!==v.currentTime||!ready){
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,v)
+      uploadedTime=v.currentTime
+    }
     gl.uniform4f(scan,optical.x,optical.y,optical.r,1/layer.height)
     gl.uniform1f(progress,optical.polish)
     gl.drawArrays(gl.TRIANGLES,0,3)
@@ -453,7 +457,7 @@ const heroPainted=new Promise(resolve=>{
    const near=new IntersectionObserver(([entry])=>{
     if(!entry.isIntersecting)return
     near.disconnect()
-    for(const url of ['bay.webp','treatment.html','treatment.css?v=64a','treatment.js?v=64a','crown.webp']){
+    for(const url of ['bay.webp','treatment.html?v=65','treatment.css?v=65','treatment.js?v=65','crown.webp']){
      const link=document.createElement('link')
      link.rel='prefetch';link.href=url;link.fetchPriority='low'
      document.head.append(link)
@@ -525,7 +529,7 @@ const poses=(()=>{
    if(workerOK){
      try{
        if(!pool){
-         pool=new Worker('poses.js?v=63b')
+         pool=new Worker('poses.js?v=65')
          pool.onmessage=({data:{id,frames,sheet}})=>{
            const task=requests.get(id);requests.delete(id)
            if(!task){sheet?.close();frames?.forEach(t=>t.close());return}

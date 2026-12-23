@@ -136,7 +136,7 @@ if (options.length) {
 }
 
 if (options.length) {
-  document.querySelectorAll('nav a[href^="treatment.html#"]').forEach(a => a.addEventListener('click', e=>{
+  document.querySelectorAll('nav a[href^="treatment.html?v=65#"]').forEach(a => a.addEventListener('click', e=>{
     if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return
     e.preventDefault()
     choose(a.hash.slice(1))
@@ -300,7 +300,7 @@ const poses=(()=>{
    if(workerOK){
      try{
        if(!pool){
-         pool=window.stageWorker||new Worker('poses.js?v=63b');window.stageWorker=null
+         pool=window.stageWorker||new Worker('poses.js?v=65');window.stageWorker=null
          pool.onmessage=({data:{id,frames,sheet}})=>{
            const task=requests.get(id);requests.delete(id)
            if(!task){sheet?.close();frames?.forEach(t=>t.close());return}
@@ -595,6 +595,7 @@ function softShadow(image,kind){
     ctx.globalCompositeOperation='source-over'
   }
   function draw(k) {
+    if(k>58)warmInside()
     xray(k)
     k=Math.min(120,k)
     if (drawn===k && cache.size) return
@@ -724,8 +725,8 @@ function softShadow(image,kind){
     if(!isBridge()){
       if(next<0&&current<20){sheet(0);sheet(1)}
       if(next>-62||studioWarm)poses.prefetch('assets/assembly/'+width+'-5.webp')
-      if(next>12)poses.prefetch('assets/macro/0.webp')
-      if(next>39)poses.prefetch('assets/macro/3.webp')
+      if(next>45)poses.prefetch('assets/macro/0.webp')
+      if(next>55)poses.prefetch('assets/macro/3.webp')
       if(next>59)poses.prefetch('assets/macro/6.webp')
     }
     if(isBridge()){
@@ -739,7 +740,11 @@ function softShadow(image,kind){
   // Decode the section view before the first scroll exposes its clip mask.
   const innerView=model.querySelector('.inner-view')
   innerView.decoding='async'
-  if(!navigator.connection?.saveData)innerView.decode?.().catch(()=>{})
+  function warmInside(){
+    if(innerView.hasAttribute('src'))return
+    innerView.src=innerView.dataset.src
+    innerView.decode?.().catch(()=>{})
+  }
   let settleUntil=0,settleTimer=0
   let studioWarm=false
   setTimeout(()=>{studioWarm=true;warm(target)},740)
@@ -1063,7 +1068,7 @@ seaTextures.push(...["water-implant.webp","water-crown.webp"]);
  function prepareScroll(){
    if(visible&&intro===0&&!reduced.matches&&!navigator.connection?.saveData){
      roll[topic].warm(0)
-     primeOther()
+
    }
  }
  let waterTime=-Infinity
@@ -1098,7 +1103,7 @@ seaTextures.push(...["water-implant.webp","water-crown.webp"]);
      layers[topic].classList.add('orbit')
    }
    idle[topic].draw.prime()
-   warmTimer=setTimeout(prepareScroll,first?300:260)
+   warmTimer=setTimeout(prepareScroll,first?240:120)
   }
   title.textContent=topic?'Коронка':'Имплант'
   $('.ride b').textContent=topic?'Установка моста в 3D':'Сборка импланта в 3D'
@@ -1389,7 +1394,7 @@ seaTextures.push(...["water-implant.webp","water-crown.webp"]);
       if(!vis)filmFrame(pose)
       else filmFrame.warm(pose)
     }else if(!vis)filmFrame.clear()
-  },{rootMargin:print?'1370px':'760px'}).observe(card)
+  },{rootMargin:print?'760px':'760px'}).observe(card)
   new IntersectionObserver(([e])=>{vis=e.isIntersecting;last=0;start()},{rootMargin:'24px'}).observe(card)
   low.addEventListener('change',start);document.addEventListener('visibilitychange',start)
   document.querySelector('#story')?.addEventListener('close',()=>{last=0;start()})

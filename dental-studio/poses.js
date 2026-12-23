@@ -61,14 +61,139 @@ const motionBank=(()=>{
  return {get,image}
 })()
 ;
+// Independently decodable groups with colour and the matching coverage plane.
+// Only the requested sheets are expanded, entirely inside this worker.
+const packed = (() => {
+ const catalog={"flow-assembly-304":{"codec":"avc1.64001f","keys":["assets/assembly/304-0.webp","assets/assembly/304-1.webp","assets/assembly/304-2.webp","assets/assembly/304-3.webp","assets/assembly/304-4.webp","assets/assembly/304-5.webp","assets/assembly/304-6.webp","assets/assembly/304-7.webp","assets/assembly/304-8.webp","assets/assembly/304-9.webp","assets/assembly/304-10.webp"],"ends":[52586,116909,184021,253616,324209,385848,454537,532729,614065,695894,760848]},"flow-assembly-480":{"codec":"avc1.640020","keys":["assets/assembly/480-0.webp","assets/assembly/480-1.webp","assets/assembly/480-2.webp","assets/assembly/480-3.webp","assets/assembly/480-4.webp","assets/assembly/480-5.webp","assets/assembly/480-6.webp","assets/assembly/480-7.webp","assets/assembly/480-8.webp","assets/assembly/480-9.webp","assets/assembly/480-10.webp"],"ends":[89206,194294,304763,418306,534530,640046,756524,886535,1021281,1158978,1269669]},"flow-bridge480":{"codec":"avc1.64001f","keys":["assets/bridge480/0.webp","assets/bridge480/1.webp","assets/bridge480/2.webp","assets/bridge480/3.webp","assets/bridge480/4.webp","assets/bridge480/5.webp","assets/bridge480/6.webp","assets/bridge480/7.webp","assets/bridge480/8.webp","assets/bridge480/9.webp","assets/bridge480/10.webp","assets/bridge480/11.webp","assets/bridge480/12.webp","assets/bridge480/13.webp","assets/bridge480/14.webp"],"ends":[29898,68311,122785,177260,228443,278312,331692,384425,433732,477683,512888,554147,595954,636839,670714]},"flow-bridge736":{"codec":"avc1.64002a","keys":["assets/bridge736/0.webp","assets/bridge736/1.webp","assets/bridge736/2.webp","assets/bridge736/3.webp","assets/bridge736/4.webp","assets/bridge736/5.webp","assets/bridge736/6.webp","assets/bridge736/7.webp","assets/bridge736/8.webp","assets/bridge736/9.webp","assets/bridge736/10.webp","assets/bridge736/11.webp","assets/bridge736/12.webp","assets/bridge736/13.webp","assets/bridge736/14.webp"],"ends":[54517,123996,223121,323083,417598,509169,608497,708557,800609,881863,947747,1024534,1101731,1176967,1241064]},"flow-c432":{"codec":"avc1.64001f","keys":["assets/c432/0.webp","assets/c432/1.webp","assets/c432/2.webp","assets/c432/3.webp","assets/c432/4.webp","assets/c432/5.webp"],"ends":[27313,54173,81001,106983,133347,158406]},"flow-c680":{"codec":"avc1.640028","keys":["assets/c680/0.webp","assets/c680/1.webp","assets/c680/2.webp","assets/c680/3.webp","assets/c680/4.webp","assets/c680/5.webp"],"ends":[52800,106303,159458,211185,262441,311963]},"flow-i432":{"codec":"avc1.64001f","keys":["assets/i432/0.webp","assets/i432/1.webp","assets/i432/2.webp","assets/i432/3.webp","assets/i432/4.webp","assets/i432/5.webp"],"ends":[46313,92722,139637,186144,232299,272271]},"flow-i680":{"codec":"avc1.640028","keys":["assets/i680/0.webp","assets/i680/1.webp","assets/i680/2.webp","assets/i680/3.webp","assets/i680/4.webp","assets/i680/5.webp"],"ends":[85905,171850,260489,349970,437662,514247]},"flow-macro":{"codec":"avc1.640020","keys":["assets/macro/0.webp","assets/macro/1.webp","assets/macro/2.webp","assets/macro/3.webp","assets/macro/4.webp","assets/macro/5.webp","assets/macro/6.webp"],"ends":[91759,221642,394468,681400,1081522,1340220,1401736]},"flow-p432":{"codec":"avc1.64001f","keys":["assets/p432/0.webp","assets/p432/1.webp","assets/p432/2.webp","assets/p432/3.webp","assets/p432/4.webp","assets/p432/5.webp"],"ends":[27756,55829,84209,112205,139760,165479]},"flow-p680":{"codec":"avc1.640028","keys":["assets/p680/0.webp","assets/p680/1.webp","assets/p680/2.webp","assets/p680/3.webp","assets/p680/4.webp","assets/p680/5.webp"],"ends":[50989,103854,157415,209620,261729,309949]},"flow-stage-a480":{"codec":"avc1.64001f","keys":["assets/stage/a480/0.webp","assets/stage/a480/1.webp","assets/stage/a480/2.webp","assets/stage/a480/3.webp","assets/stage/a480/4.webp","assets/stage/a480/5.webp"],"ends":[48798,103367,152776,196994,236902,245099]},"flow-stage-a736":{"codec":"avc1.64002a","keys":["assets/stage/a736/0.webp","assets/stage/a736/1.webp","assets/stage/a736/2.webp","assets/stage/a736/3.webp","assets/stage/a736/4.webp","assets/stage/a736/5.webp"],"ends":[88863,188056,276811,356377,427896,441419]},"flow-stage-b480":{"codec":"avc1.64001f","keys":["assets/stage/b480/0.webp","assets/stage/b480/1.webp","assets/stage/b480/2.webp"],"ends":[34110,67369,98891]},"flow-stage-b736":{"codec":"avc1.64002a","keys":["assets/stage/b736/0.webp","assets/stage/b736/1.webp","assets/stage/b736/2.webp"],"ends":[61759,121492,179398]}}
+ const byPath=new Map(), downloads=new Map()
+ for(const [name,c] of Object.entries(catalog)){
+  c.name=name
+  c.keys.forEach((url,i)=>byPath.set(url,[c,i]))
+ }
+ let gl,surface,decoder,job,tail=Promise.resolve(),disabled=false
+ function begin(c){
+  if(downloads.has(c))return downloads.get(c)
+  const bytes=new Uint8Array(c.ends.at(-1))
+  const gates=c.keys.map(()=>{
+   const t={}
+   t.promise=new Promise((ok,fail)=>{t.ok=ok;t.fail=fail})
+   t.promise.catch(()=>{})
+   return t
+  })
+  const value={bytes,gates}
+  downloads.set(c,value)
+  ;(async()=>{
+   const res=await fetch(c.name+'.bin',{priority:c.name==='flow-macro'?'low':'high'})
+   if(!res.ok)throw Error('motion stream '+res.status)
+   const reader=res.body.getReader()
+   let n=0,index=0
+   for(;;){
+    const {done,value}=await reader.read()
+    if(done)break
+    bytes.set(value,n);n+=value.length
+    while(index<gates.length&&n>=c.ends[index])gates[index++].ok()
+   }
+   if(n!==bytes.length)throw Error('partial stream')
+  })().catch(error=>{downloads.delete(c);for(const g of gates)g.fail(error)})
+  return value
+ }
+ function setup(){
+  surface=new OffscreenCanvas(1,1)
+  gl=surface.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false,depth:false,preserveDrawingBuffer:true})
+  if(!gl)throw Error('WebGL unavailable')
+  const program=gl.createProgram()
+  function add(type,src){
+    const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s)
+    gl.attachShader(program,s);gl.deleteShader(s)
+  }
+  add(gl.VERTEX_SHADER,'attribute vec2 p;varying vec2 uv;void main(){gl_Position=vec4(p,0.,1.);uv=(p*vec2(1.,-1.)+1.)*vec2(.25,.5);}')
+  add(gl.FRAGMENT_SHADER,`precision highp float;
+   varying vec2 uv;uniform sampler2D tex;
+   void main(){
+    float a=texture2D(tex,uv+vec2(.5,0.)).r;
+    a=clamp((a-.009)/.982,0.,1.);
+    gl_FragColor=vec4(texture2D(tex,uv).rgb*a,a);
+   }`)
+  gl.linkProgram(program)
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('program')
+  gl.useProgram(program)
+  const i=gl.getAttribLocation(program,'p')
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW)
+  gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,2,gl.FLOAT,false,0,0)
+  gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
+  for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST)
+  for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE)
+ }
+ function raster(frame){
+  try{
+   const {w,h,cols}=job
+   const i=job.n++
+   gl.viewport(i%cols*w,surface.height-(Math.floor(i/cols)+1)*h,w,h)
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,frame)
+   gl.drawArrays(gl.TRIANGLES,0,3)
+  }catch(e){job.error=e}finally{frame.close()}
+ }
+ async function render(m,c,idx,bytes){
+  if(!pending.has(m.id))return
+  if(disabled)throw Error('fallback')
+  if(!gl)setup()
+  const {w,h,cols}=m
+  const width=w*cols,height=h*2
+  if(surface.width!==width)surface.width=width
+  if(surface.height!==height)surface.height=height
+  gl.clear(gl.COLOR_BUFFER_BIT)
+  job={w,h,cols,n:0}
+  if(!decoder||decoder.state==='closed')decoder=new VideoDecoder({output:raster,error:e=>{job.error=e}})
+  decoder.configure({codec:c.codec,codedWidth:w*2,codedHeight:h,optimizeForLatency:true})
+  let pos=idx?c.ends[idx-1]:0,count=0
+  while(pos<c.ends[idx]){
+   const size=bytes[pos]*65536+bytes[pos+1]*256+bytes[pos+2]
+   pos+=3
+   if(!size||pos+size>c.ends[idx])throw Error('broken group')
+   decoder.decode(new EncodedVideoChunk({type:count?'delta':'key',timestamp:16667*count++,data:bytes.subarray(pos,pos+size)}))
+   pos+=size
+  }
+  await decoder.flush()
+  if(job.error||job.n!==count||gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error('video frame')
+  if(!pending.has(m.id))return
+  const sheet=surface.transferToImageBitmap()
+  postMessage({id:m.id,sheet},[sheet])
+ }
+ const canRun=typeof VideoDecoder==='function'&&typeof OffscreenCanvas==='function'&&typeof EncodedVideoChunk==='function'
+ return async m=>{
+  if(!canRun||disabled||!byPath.has(m.url))return false
+  const [c,i]=byPath.get(m.url)
+  if(c.name==='flow-macro'){
+   for(const [stream,loading] of downloads)if(stream.name.startsWith('flow-assembly-'))await loading.gates.at(-1).promise.catch(()=>{})
+  }
+  const {bytes,gates}=begin(c)
+  if(m.prefetch)return true
+  try{
+   await gates[i].promise
+   if(!pending.has(m.id))return true
+   const piece=tail.then(()=>render(m,c,i,bytes))
+   tail=piece.catch(()=>{})
+   await piece
+   return true
+  }catch(e){
+   if(!disabled)console.warn('Using original WebP sheets',e.message)
+   disabled=true
+   return false
+  }
+ }
+})()
+
 const pending=new Set()
 onmessage=async({data:m})=>{
  const {id,url,w,h,cols,count}=m
- if(m.prefetch){motionBank.get(url).catch(()=>{});return}
+ if(m.prefetch){if(await packed(m))return;motionBank.get(url).catch(()=>{});return}
  if(m.stop){pending.delete(id);return}
  pending.add(id)
  let sheet,frames=[]
  try{
+  if(m.sheet&&await packed(m))return
+  if(!pending.has(id))return
   const file=await motionBank.get(url)
   if(!pending.has(id))return
   sheet=await createImageBitmap(file)
