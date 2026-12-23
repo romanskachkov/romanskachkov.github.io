@@ -145,7 +145,7 @@ if (options.length) {
 }
 
 if (options.length) {
-  document.querySelectorAll('nav a[href^="treatment.html?v=71#"]').forEach(a => a.addEventListener('click', e=>{
+  document.querySelectorAll('nav a[href^="treatment.html?v=72#"]').forEach(a => a.addEventListener('click', e=>{
     if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return
     e.preventDefault()
     choose(a.hash.slice(1))
@@ -603,18 +603,30 @@ const heroPainted=new Promise(resolve=>{
  const narrow=matchMedia('(max-width:800px) and (orientation:portrait),(max-aspect-ratio:4/5)')
  const reduced=motionChoice.media
  if(!$('.ocean')){
-  // Warm the destination only when the visitor approaches the service cards.
-  if(!motionChoice.save&&!/2g/.test(navigator.connection?.effectiveType||'')){
-   const near=new IntersectionObserver(([entry])=>{
-    if(!entry.isIntersecting)return
-    near.disconnect()
-    for(const url of ['bay.webp','treatment.html?v=71','treatment.css?v=71','treatment.js?v=71','crown.webp']){
-     const link=document.createElement('link')
-     link.rel='prefetch';link.href=url;link.fetchPriority='low'
-     document.head.append(link)
-    }
-   },{rootMargin:'480px'})
-   heroPainted.then(()=>near.observe($('.rail')))
+  // A scroll over the cards is not a request for the next page.
+  // Only warm it after deliberate pointer or keyboard interest.
+  if(!motionChoice.save&&!/2g|3g/.test(navigator.connection?.effectiveType||'')){
+   const rail=$('.rail')
+   let timer=0,ready=false
+   function cancel(){clearTimeout(timer);timer=0}
+   function warm(){
+    if(ready||timer)return
+    timer=setTimeout(()=>{
+     timer=0
+     if(document.hidden||!rail.querySelector('.slide:is(:hover,:focus-visible)'))return
+     ready=true
+     removeEventListener('scroll',cancel)
+     for(const url of ['treatment.html?v=72','treatment.css?v=72','treatment.js?v=72','bay.webp','crown.webp']){
+      const link=document.createElement('link')
+      link.rel='prefetch';link.href=url;link.fetchPriority='low'
+      document.head.append(link)
+     }
+    },320)
+   }
+   addEventListener('scroll',cancel,{passive:true})
+   rail?.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')warm()},{passive:true})
+   rail?.addEventListener('focusin',warm)
+   rail?.addEventListener('pointerleave',cancel)
   }
   let leaving=false
   for(const card of document.querySelectorAll('.slide'))card.addEventListener('click',e=>{
@@ -690,7 +702,7 @@ const poses=(()=>{
    if(workerOK){
      try{
        if(!pool){
-         pool=new Worker('poses.js?v=71')
+         pool=window.cardWorker||new Worker('poses.js?v=72');window.cardWorker=null
          pool.onmessage=({data:{id,frames,sheet}})=>{
            const task=requests.get(id);requests.delete(id)
            if(!task){sheet?.close();frames?.forEach(t=>t.close());return}
