@@ -145,7 +145,7 @@ if (options.length) {
 }
 
 if (options.length) {
-  document.querySelectorAll('nav a[href^="treatment.html?v=67#"]').forEach(a => a.addEventListener('click', e=>{
+  document.querySelectorAll('nav a[href^="treatment.html?v=68#"]').forEach(a => a.addEventListener('click', e=>{
     if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return
     e.preventDefault()
     choose(a.hash.slice(1))
@@ -319,7 +319,7 @@ const poses=(()=>{
    if(workerOK){
      try{
        if(!pool){
-         pool=window.stageWorker||new Worker('poses.js?v=67');window.stageWorker=null
+         pool=window.stageWorker||new Worker('poses.js?v=68');window.stageWorker=null
          pool.onmessage=({data:{id,frames,sheet}})=>{
            const task=requests.get(id);requests.delete(id)
            if(!task){sheet?.close();frames?.forEach(t=>t.close());return}

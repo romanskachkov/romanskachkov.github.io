@@ -145,7 +145,7 @@ if (options.length) {
 }
 
 if (options.length) {
-  document.querySelectorAll('nav a[href^="treatment.html?v=67#"]').forEach(a => a.addEventListener('click', e=>{
+  document.querySelectorAll('nav a[href^="treatment.html?v=68#"]').forEach(a => a.addEventListener('click', e=>{
     if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return
     e.preventDefault()
     choose(a.hash.slice(1))
@@ -600,7 +600,7 @@ const heroPainted=new Promise(resolve=>{
    const near=new IntersectionObserver(([entry])=>{
     if(!entry.isIntersecting)return
     near.disconnect()
-    for(const url of ['bay.webp','treatment.html?v=67','treatment.css?v=67','treatment.js?v=67','crown.webp']){
+    for(const url of ['bay.webp','treatment.html?v=68','treatment.css?v=68','treatment.js?v=68','crown.webp']){
      const link=document.createElement('link')
      link.rel='prefetch';link.href=url;link.fetchPriority='low'
      document.head.append(link)
@@ -682,7 +682,7 @@ const poses=(()=>{
    if(workerOK){
      try{
        if(!pool){
-         pool=new Worker('poses.js?v=67')
+         pool=new Worker('poses.js?v=68')
          pool.onmessage=({data:{id,frames,sheet}})=>{
            const task=requests.get(id);requests.delete(id)
            if(!task){sheet?.close();frames?.forEach(t=>t.close());return}
