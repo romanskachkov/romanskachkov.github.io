@@ -145,7 +145,7 @@ if (options.length) {
 }
 
 if (options.length) {
-  document.querySelectorAll('nav a[href^="treatment.html?v=66#"]').forEach(a => a.addEventListener('click', e=>{
+  document.querySelectorAll('nav a[href^="treatment.html?v=67#"]').forEach(a => a.addEventListener('click', e=>{
     if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return
     e.preventDefault()
     choose(a.hash.slice(1))
@@ -319,7 +319,7 @@ const poses=(()=>{
    if(workerOK){
      try{
        if(!pool){
-         pool=window.stageWorker||new Worker('poses.js?v=66');window.stageWorker=null
+         pool=window.stageWorker||new Worker('poses.js?v=67');window.stageWorker=null
          pool.onmessage=({data:{id,frames,sheet}})=>{
            const task=requests.get(id);requests.delete(id)
            if(!task){sheet?.close();frames?.forEach(t=>t.close());return}
@@ -764,7 +764,15 @@ function softShadow(image,kind){
   }
   let settleUntil=0,settleTimer=0
   let studioWarm=false
-  setTimeout(()=>{studioWarm=true;warm(target)},740)
+  function stageAhead(){
+    studioWarm=true
+    if(inRange&&!still.matches&&!motionChoice.save&&target<=-69){
+      warmInside()
+      warm(target)
+      if(!isBridge())closeUp.warm(0)
+    }
+  }
+  setTimeout(stageAhead,580)
   function sync() {
     target = distance ? (last+lead)*clamp((scrollY-origin)/distance)-lead : manual
     if(!inRange||document.hidden)return
@@ -1173,12 +1181,11 @@ seaTextures.push(...["water-implant.webp","water-crown.webp"]);
  sync()
  function switchModel(){
   const id=topic?'implant':'bridge'
-  const rewind=scrollY>0
   const direction=this.classList.contains('go-prev')?-1:1
   if(matchMedia('(pointer:coarse)').matches)this.blur()
   choose(id)
   try {history.replaceState(null,'','#'+id)}catch{}
-  if(rewind)window.scrollTo({top:0,left:0,behavior:'instant'})
+  window.scrollTo({top:0,left:0,behavior:'instant'})
   sync()
   enter?.cancel()
   titleMove?.cancel()
@@ -1610,7 +1617,9 @@ if(location.hash==='#prices' && performance.getEntriesByType('navigation')[0]?.t
    const pic=new Image()
    frames.set(i,pic)
    pic.fetchPriority='low';pic.decoding='async'
-   pic.onload=()=>{
+   pic.onload=async()=>{
+     try{await pic.decode()}catch{}
+     if(frames.get(i)!==pic)return
      pic.usable=!!pic.naturalWidth
      if(!painted&&!active&&i===0&&pic.usable&&frames.get(0)===pic&&!reduced()){
        // Prepare the same reflections and shadow as the first visible frame.
@@ -1718,7 +1727,7 @@ if(location.hash==='#prices' && performance.getEntriesByType('navigation')[0]?.t
    if(!reduced()){
      prepare()
      const pos=Math.floor(24-24*Math.cos(clock*.021/44))
-     for(let i=-1;i<=2;i++)requestFrame(pos+i)
+     for(let i=-1;i<=5;i++)requestFrame(pos+i)
    }
  },{rootMargin:'960px'}).observe(root)
  document.addEventListener('visibilitychange',sync)

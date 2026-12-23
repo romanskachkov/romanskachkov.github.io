@@ -145,7 +145,7 @@ if (options.length) {
 }
 
 if (options.length) {
-  document.querySelectorAll('nav a[href^="treatment.html?v=66#"]').forEach(a => a.addEventListener('click', e=>{
+  document.querySelectorAll('nav a[href^="treatment.html?v=67#"]').forEach(a => a.addEventListener('click', e=>{
     if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return
     e.preventDefault()
     choose(a.hash.slice(1))
@@ -175,6 +175,7 @@ const heroPainted=new Promise(resolve=>{
  if(scrollY||location.hash||!window.heroStream)return finish()
  for(const event of events)addEventListener(event,finish,{passive:true})
  window.heroStream.addEventListener('playing',finish,{once:true})
+ addEventListener('prism-ready',finish,{once:true})
 })
 // Three synchronized panels in one silent video: glass, porcelain, and their alpha.
 // The CPU never reads back pixels. One shader also performs the moving mirror reveal.
@@ -197,7 +198,8 @@ const heroPainted=new Promise(resolve=>{
  }
  function backup(){
   if(failed)return
-  failed=true;stop()
+  failed=true;stop();stream?.close();stream=null
+  optical.source='webp'
   layer.hidden=true;twin.classList.remove('live60')
   v.removeAttribute('src');v.load()
   setPictures(quiet.matches||save?stillURL:fallback)
@@ -210,13 +212,13 @@ const heroPainted=new Promise(resolve=>{
    return value
  }
  function prepare(){
-  if(location.protocol==='file:'||!v.canPlayType('video/mp4; codecs="avc1.64002A"'))return false
+  if(location.protocol==='file:')return false
   v.muted=v.defaultMuted=v.loop=v.playsInline=true
   v.setAttribute('muted','');v.setAttribute('playsinline','')
   v.className='prism-stream';v.disablePictureInPicture=true
-  v.addEventListener('error',()=>{if(v.hasAttribute('src'))backup()})
+  v.addEventListener('error',()=>{if(v.hasAttribute('src'))direct()})
   v.preload='auto'
-  if(!v.hasAttribute('src'))v.src=source
+  if(!window.prismFetch&&!v.hasAttribute('src'))v.src=source
   gl=layer.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false,stencil:false,depth:false,powerPreference:'low-power'})
   if(!gl)return false
   const vertex='attribute vec2 p;varying vec2 uv;void main(){gl_Position=vec4(p,0.,1.);uv=.5+.5*vec2(p.x,-p.y);}'
@@ -265,12 +267,120 @@ const heroPainted=new Promise(resolve=>{
   gl.viewport(0,0,layer.width,layer.height)
   return true
  }
+ // Alternate renderer for browsers that suspend inline playback. The two
+ // bundled, silent AVC files have a single contiguous 60 Hz track each.
+ // Decode the original packets, including B-frame order. Keep a short queue.
+ function decodeLoop(){
+  const frames=[]
+  let received=0,complete=false,decoder,packets=[],sent=0,consumed=0,epoch=null,closed=false,started=0
+  const abort=new AbortController()
+  function close(){
+   closed=true;abort.abort()
+   if(decoder&&decoder.state!=='closed')decoder.close()
+   for(const frame of frames)frame.close()
+   frames.length=packets.length=0
+  }
+  function fill(){
+   if(!decoder||closed||!running)return
+   while(sent-consumed<12){
+    const p=packets[sent%packets.length]
+    if(p.end>received)return
+    decoder.decode(new EncodedVideoChunk({type:p.type,timestamp:Math.round((sent+p.shift)*1e6/60),data:p.data}))
+    sent++
+   }
+  }
+  function next(t){
+   if(!started)started=t
+   if(!frames.length){
+    if(t-started>(complete?1800:12000))backup()
+    return
+   }
+   started=t
+   if(epoch===null)epoch=t-consumed*1000/60
+   const target=Math.round((t-epoch)*.06)
+   if(target<consumed)return
+   // Skip stale presentations after a long main-thread pause, never decode a burst.
+   if(target-consumed>=frames.length)epoch=t-consumed*1000/60
+   else while(consumed<target&&frames.length>1){frames.shift().close();consumed++}
+   const frame=frames.shift()
+   try{
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,frame)
+    optical.frame=consumed++%packets.length
+   }finally{frame.close()}
+   fill()
+   return true
+  }
+  async function load(){
+   const early=await window.prismFetch
+   window.prismFetch=null
+   const res=early?.ok?early:await fetchMotion(source,{signal:abort.signal,priority:'high'})
+   if(!res.ok)throw Error('Missing stream')
+   const length=Number(res.headers.get('content-length'))
+   if(!res.body||length<8192||length>8*1024*1024){
+     const bytes=new Uint8Array(await res.arrayBuffer())
+     if(closed)return
+     received=bytes.length;complete=true;configure(bytes)
+     return
+   }
+   const reader=res.body.getReader(),data=new Uint8Array(length)
+   abort.signal.addEventListener('abort',()=>reader.cancel().catch(()=>{}),{once:true})
+   while(!closed){
+     const {done,value}=await reader.read()
+     if(done||closed)break
+     data.set(value,received);received+=value.length
+     if(!decoder&&received>=8192)configure(data)
+     else fill()
+   }
+   if(received!==length)throw Error('Incomplete stream')
+   complete=true
+  }
+  function configure(data){
+   const view=new DataView(data.buffer),read=i=>view.getUint32(i)
+   const head=new TextDecoder('latin1').decode(data.subarray(0,8192))
+   function table(tag){
+    const pos=head.indexOf(tag)
+    if(pos<4)throw Error('Missing video table')
+    return pos+8
+   }
+   const avc=table('avcC')-4,sz=table('stsz'),keys=table('stss'),ct=table('ctts')
+   const description=data.slice(avc,avc+read(avc-8)-8)
+   const codec='avc1.'+Array.from(description.slice(1,4),n=>n.toString(16).padStart(2,'0')).join('')
+   let offset=read(table('stco')+4),sync=0,run=0,left=0,delay
+   const n=read(sz+4),unit=read(table('stts')+8)
+   if(n!==(small?300:360)||!unit||read(sz)!==0)throw Error('Unexpected track')
+   for(let i=0;i<n;i++){
+    if(!left){left=read(ct+4+run*8);delay=read(ct+8+run*8)/unit;run++}
+    left--
+    const size=read(sz+8+i*4),key=sync<read(keys)&&read(keys+4+sync*4)===i+1
+    if(key)sync++
+    if(!size||offset+size>data.length)throw Error('Incomplete stream')
+    packets.push({type:key?'key':'delta',shift:delay,end:offset+size,data:data.subarray(offset,offset+size)})
+    offset+=size
+   }
+   decoder=new VideoDecoder({output:f=>{if(closed)f.close();else frames.push(f)},error:backup})
+   decoder.configure({codec,description,codedWidth:layer.width*3,codedHeight:layer.height})
+   started=0;fill()
+  }
+  load().catch(()=>{if(!closed)backup()})
+  return {close,next,resume(){epoch=null;started=0;fill()}}
+ }
+
+ let stream=null
+ function direct(){
+   if(stream||failed||!running)return
+   if(!window.VideoDecoder||!window.EncodedVideoChunk||!gl||gl.isContextLost())return backup()
+   clearTimeout(timeout)
+   optical.source='webcodecs'
+   stream=decodeLoop()
+   v.pause();v.removeAttribute('src');v.load()
+ }
  let uploadedTime=-1, advancedAt=0, lastCheck=-1
  // Some in-app players accept play() but never advance their clock.
  function watch(t){
+   if(stream)return
    if(v.currentTime!==lastCheck){lastCheck=v.currentTime;advancedAt=t;return}
    if(!advancedAt){advancedAt=t;return}
-   if(t-advancedAt>(v.readyState>=2?1450:4800))backup()
+   if(t-advancedAt>(v.readyState>=2?550:4800))direct()
  }
  function paint(t){
   af=0
@@ -281,20 +391,25 @@ const heroPainted=new Promise(resolve=>{
    if(parallel&&!gl.getProgramParameter(program,parallel.COMPLETION_STATUS_KHR)){af=requestAnimationFrame(paint);return}
    if(!bindProgram())return backup()
   }
-  if(v.readyState>=2&&v.videoWidth&&t-last>=9.5){
+  if((stream||v.readyState>=2&&v.videoWidth)&&t-last>=9.5){
    last=t
    try{
-    if(uploadedTime!==v.currentTime||!ready){
+    if(stream){
+      const changed=stream.next(t)
+      if(failed)return
+      if(!changed&&!ready){af=requestAnimationFrame(paint);return}
+    }else if(uploadedTime!==v.currentTime||!ready){
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,v)
       uploadedTime=v.currentTime
     }
     gl.uniform4f(scan,optical.x,optical.y,optical.r,1/layer.height)
     gl.uniform1f(progress,optical.polish)
     gl.drawArrays(gl.TRIANGLES,0,3)
-    optical.frame=Math.round(v.currentTime*60)
+    if(!stream)optical.frame=Math.round(v.currentTime*60)
     if(!ready){
       if(gl.getError()!==gl.NO_ERROR)return backup()
       clearTimeout(timeout);ready=true;twin.classList.add('live60')
+      if(stream)window.dispatchEvent(new Event('prism-ready'))
     }
    }catch{return backup()}
   }
@@ -313,15 +428,20 @@ const heroPainted=new Promise(resolve=>{
   try{
    if(!gl&&!prepare())return backup()
    advancedAt=0;running=true
-   if(!ready)timeout=setTimeout(backup,10000)
-   v.play().catch(e=>{if(running&&e.name!=='AbortError'&&!document.hidden)backup()})
+   if(stream)stream.resume()
+   else if(window.prismFetch)direct()
+   else{
+    optical.source='inline'
+    if(!ready)timeout=setTimeout(direct,10000)
+    try{v.play()?.catch(e=>{if(running&&e.name!=='AbortError'&&!document.hidden)direct()})}catch{direct()}
+   }
    af=requestAnimationFrame(paint)
   }catch{backup()}
  }
  optical.sync=sync
  function resume(){
-   if(!running||!v.paused||failed||document.hidden)return
-   v.play().catch(()=>{if(running&&!document.hidden)backup()})
+   if(stream||!running||!v.paused||failed||document.hidden)return
+   v.play()?.catch(()=>{if(running&&!document.hidden)direct()})
  }
  document.addEventListener('pointerdown',resume,{passive:true})
  document.addEventListener('keydown',resume)
@@ -480,7 +600,7 @@ const heroPainted=new Promise(resolve=>{
    const near=new IntersectionObserver(([entry])=>{
     if(!entry.isIntersecting)return
     near.disconnect()
-    for(const url of ['bay.webp','treatment.html?v=66','treatment.css?v=66','treatment.js?v=66','crown.webp']){
+    for(const url of ['bay.webp','treatment.html?v=67','treatment.css?v=67','treatment.js?v=67','crown.webp']){
      const link=document.createElement('link')
      link.rel='prefetch';link.href=url;link.fetchPriority='low'
      document.head.append(link)
@@ -562,7 +682,7 @@ const poses=(()=>{
    if(workerOK){
      try{
        if(!pool){
-         pool=new Worker('poses.js?v=66')
+         pool=new Worker('poses.js?v=67')
          pool.onmessage=({data:{id,frames,sheet}})=>{
            const task=requests.get(id);requests.delete(id)
            if(!task){sheet?.close();frames?.forEach(t=>t.close());return}
@@ -974,7 +1094,9 @@ function softShadow(image,kind){
    const pic=new Image()
    frames.set(i,pic)
    pic.fetchPriority='low';pic.decoding='async'
-   pic.onload=()=>{
+   pic.onload=async()=>{
+     try{await pic.decode()}catch{}
+     if(frames.get(i)!==pic)return
      pic.usable=!!pic.naturalWidth
      if(!painted&&!active&&i===0&&pic.usable&&frames.get(0)===pic&&!reduced()){
        // Prepare the same reflections and shadow as the first visible frame.
@@ -1082,7 +1204,7 @@ function softShadow(image,kind){
    if(!reduced()){
      prepare()
      const pos=Math.floor(24-24*Math.cos(clock*.021/44))
-     for(let i=-1;i<=2;i++)requestFrame(pos+i)
+     for(let i=-1;i<=5;i++)requestFrame(pos+i)
    }
  },{rootMargin:'380px'}).observe(root))
  document.addEventListener('visibilitychange',sync)

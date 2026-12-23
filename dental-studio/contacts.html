@@ -6,12 +6,22 @@
 .motion-enable{position:fixed;z-index:220;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);padding:11px 18px;border-radius:32px;white-space:nowrap;background:#102e49ed;border:1px solid #d7f2ffba;box-shadow:0 5px 20px #07264024;color:white;font:600 14px/1.4 system-ui;cursor:pointer}
 .motion-enable:before{content:'';display:inline-block;margin-right:9px;border:6px solid transparent;border-left:9px solid #d5f3ff;border-right:0;vertical-align:-1px}
 .motion-enable:focus-visible{outline:3px solid #4aacff;outline-offset:3px}
-</style><script>// Motion is opt-in when the browser asks to reduce it. Keep that choice in this tab.
+#links .motion-pause{color:inherit;position:relative;align-self:center;width:26px;height:26px;border:1px solid currentColor;border-radius:50%;font-size:0;margin-block:-5px}
+#links .motion-pause:before{content:"";display:inline-block;width:3px;height:10px;border-inline:2px solid currentColor;vertical-align:middle}
+#links .motion-pause.play:before{width:0;height:0;border:6px solid transparent;border-right:0;border-left:9px solid currentColor}
+@media(max-width:800px),(max-aspect-ratio:4/5){
+ #links .motion-pause{margin:0;padding:15px 0;width:100%;height:auto;border:0;border-top:1px solid #ffffff40;border-radius:0;text-align:left;font:inherit;font-size:16px}
+ #links .motion-pause:before{margin-right:10px}
+}
+</style><script>// Keep the browser preference intact outside Yandex. A manual pause wins for the whole tab.
 const motionChoice=(()=>{
- const key='dental-motion',system=matchMedia('(prefers-reduced-motion: reduce)')
- let enabled=false
- try{enabled=sessionStorage.getItem(key)==='on'}catch{}
- if(new URLSearchParams(location.search).get('motion')==='on')enabled=true
+ const yandex=/YaBrowser|YaApp|YaSearch|Yandex(?:Search|Mobile|Start|Browser|App|WebView)|AliceApp/i.test(navigator.userAgent)
+ const key='dental-motion-67',system=matchMedia('(prefers-reduced-motion: reduce)')
+ let choice
+ try{choice=sessionStorage.getItem(key)}catch{}
+ let enabled=choice==='on'||(yandex&&choice!=='off')
+ const override=new URLSearchParams(location.search).get('motion')
+ if(override==='on'||override==='off')enabled=override==='on'
  const media=enabled?matchMedia('not all'):system
  const save=!!navigator.connection?.saveData&&!enabled
  function apply(){
@@ -27,8 +37,8 @@ const motionChoice=(()=>{
    }
  }
  function show(){
-   if(!system.matches&&!navigator.connection?.saveData)return
-   if(document.querySelector('.motion-enable'))return
+   if(!system.matches&&(yandex||!navigator.connection?.saveData))return
+   if(document.querySelector('.motion-enable,.motion-pause'))return
    const control=document.createElement('button')
    control.className='motion-enable'
    control.type='button'
@@ -36,28 +46,35 @@ const motionChoice=(()=>{
    control.onclick=()=>{
     const url=new URL(location.href)
     url.searchParams.delete('motion')
-    try{sessionStorage.setItem(key,enabled?'off':'on')}catch{if(!enabled)url.searchParams.set('motion','on')}
+    try{sessionStorage.setItem(key,enabled?'off':'on')}catch{url.searchParams.set('motion',enabled?'off':'on')}
     if(location.href===url.href)location.reload();else location.replace(url.href)
+   }
+   if(yandex&&document.getElementById('links')){
+     control.className=enabled?'motion-pause':'motion-pause play'
+     if(enabled)control.textContent='Остановить анимацию'
+     control.title=control.textContent
+     document.getElementById('links').append(control)
+     return
    }
    document.body.append(control)
  }
  addEventListener('DOMContentLoaded',show,{once:true})
- system.addEventListener?.('change',()=>{if(enabled)apply();else if(system.matches)show();else if(!save)document.querySelector('.motion-enable')?.remove()})
+ system.addEventListener?.('change',()=>{if(yandex||enabled)location.reload();else if(system.matches)show();else if(!save)document.querySelector('.motion-enable')?.remove()})
  return {media,save,apply}
 })()
 </script>
 <title>Дентал-Студио</title>
 <meta name="description" content="Напишите Павлу в WhatsApp по вопросам имплантации и протезирования зубов.">
-<link rel="stylesheet" onerror="this.onerror=null;this.href+='&amp;retry=1'" href="contacts.css?v=66">
+<link rel="stylesheet" onerror="this.onerror=null;this.href+='&amp;retry=1'" href="contacts.css?v=67">
 <link rel="preload" href="b.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="m.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="mark.svg">
 <link rel="preload" as="image" fetchpriority="high" href="bay.webp">
-<script defer onerror="this.onerror=null;const retry=document.createElement('script');retry.src=this.src+'&amp;retry=1';document.head.append(retry)" src="contacts.js?v=66"></script></head>
+<script defer onerror="this.onerror=null;const retry=document.createElement('script');retry.src=this.src+'&amp;retry=1';document.head.append(retry)" src="contacts.js?v=67"></script></head>
 <body id="top" class="reach"><svg width="0" height="0" class="sprite" aria-hidden="true"><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M3 12h18M12 3v18"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><path d="M4 3h4l2 5-3 2q2 5 7 7l2-3 5 2v4q0 2-4 1Q5 18 3 7 2 3 4 3Z"/></symbol></svg>
-<header><div class="nav"><a class="brand" href="index.html?v=66" aria-label="Дентал-Студио — главная"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><path d="M20 8C11-1 1 6 4 18c1 5 4 17 8 17s3-13 8-13 4 13 8 13 7-12 8-17C39 6 29-1 20 8Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.4"/><path d="M20 8q4 4 8 2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.4"/></svg>Дентал-Студио</a><nav id="links" aria-label="Главное меню">
-<a href="index.html?v=66">Главная</a><a href="treatment.html?v=66#implant">Имплантация</a><a href="treatment.html?v=66#bridge">Протезирование</a></nav>
-<div class="nav-actions"><a class="navbook" href="treatment.html?v=66#prices">К ценам <svg aria-hidden="true" viewBox="0 0 24 24" class="ico arrow"><use href="#i-arrow"/></svg></a><button type="button" id="menu" aria-label="Меню" aria-controls="links" aria-expanded="false"><span></span><span></span></button></div></div></header>
+<header><div class="nav"><a class="brand" href="index.html?v=67" aria-label="Дентал-Студио — главная"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><path d="M20 8C11-1 1 6 4 18c1 5 4 17 8 17s3-13 8-13 4 13 8 13 7-12 8-17C39 6 29-1 20 8Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.4"/><path d="M20 8q4 4 8 2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.4"/></svg>Дентал-Студио</a><nav id="links" aria-label="Главное меню">
+<a href="index.html?v=67">Главная</a><a href="treatment.html?v=67#implant">Имплантация</a><a href="treatment.html?v=67#bridge">Протезирование</a></nav>
+<div class="nav-actions"><a class="navbook" href="treatment.html?v=67#prices">К ценам <svg aria-hidden="true" viewBox="0 0 24 24" class="ico arrow"><use href="#i-arrow"/></svg></a><button type="button" id="menu" aria-label="Меню" aria-controls="links" aria-expanded="false"><span></span><span></span></button></div></div></header>
 <main class="shore">
 <div class="evening" data-environment="bay.webp" aria-hidden="true"><canvas class="lake"></canvas></div>
 <section class="closing" aria-labelledby="contact-title">
