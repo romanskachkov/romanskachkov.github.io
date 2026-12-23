@@ -1,3 +1,11 @@
+async function fetchMotion(path,options){
+ try{
+  const response=await fetch(path,options)
+  if(response.status<500)return response
+ }catch{}
+ await new Promise(resolve=>setTimeout(resolve,380))
+ return fetch(path,{...options,cache:'reload'})
+}
 // A file contains unchanged WebPs in playback order. Resolve each frame group as
 // its bytes arrive, so the first pose needn't wait for the rest of the download.
 const motionBank=(()=>{
@@ -5,7 +13,7 @@ const motionBank=(()=>{
  async function read(file,rows,tasks){
   let done=0
   try{
-   const res=await fetch(file)
+   const res=await fetchMotion(file)
    if(!res.ok)throw Error(file)
    const reader=res.body?.getReader(), chunks=[]
    let total=0,base=0
@@ -73,7 +81,7 @@ const packed = (() => {
  let gl,surface,decoder,job,tail=Promise.resolve(),disabled=false
  function begin(c){
   if(downloads.has(c))return downloads.get(c)
-  const bytes=new Uint8Array(c.ends.at(-1))
+  const bytes=new Uint8Array(c.ends[c.ends.length-1])
   const gates=c.keys.map(()=>{
    const t={}
    t.promise=new Promise((ok,fail)=>{t.ok=ok;t.fail=fail})
@@ -83,7 +91,7 @@ const packed = (() => {
   const value={bytes,gates}
   downloads.set(c,value)
   ;(async()=>{
-   const res=await fetch(c.name+'.bin',{priority:c.name==='flow-macro'?'low':'high'})
+   const res=await fetchMotion(c.name+'.bin',{priority:c.name==='flow-macro'?'low':'high'})
    if(!res.ok)throw Error('motion stream '+res.status)
    const reader=res.body.getReader()
    let n=0,index=0
@@ -138,6 +146,7 @@ const packed = (() => {
   if(!pending.has(m.id))return
   if(disabled)throw Error('fallback')
   if(!gl)setup()
+  if(gl.isContextLost())throw Error('lost graphics context')
   const {w,h,cols}=m
   const width=w*cols,height=h*2
   if(surface.width!==width)surface.width=width
@@ -154,7 +163,16 @@ const packed = (() => {
    decoder.decode(new EncodedVideoChunk({type:count?'delta':'key',timestamp:16667*count++,data:bytes.subarray(pos,pos+size)}))
    pos+=size
   }
-  await decoder.flush()
+  let guard
+  try{
+   await Promise.race([decoder.flush(),new Promise((_,reject)=>{
+    guard=setTimeout(()=>reject(Error('stalled decoder')),1800)
+   })])
+  }catch(error){
+   if(decoder.state!=='closed')decoder.close()
+   disabled=true
+   throw error
+  }finally{clearTimeout(guard)}
   if(job.error||job.n!==count||gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error('video frame')
   if(!pending.has(m.id))return
   const sheet=surface.transferToImageBitmap()
@@ -165,7 +183,7 @@ const packed = (() => {
   if(!canRun||disabled||!byPath.has(m.url))return false
   const [c,i]=byPath.get(m.url)
   if(c.name==='flow-macro'){
-   for(const [stream,loading] of downloads)if(stream.name.startsWith('flow-assembly-'))await loading.gates.at(-1).promise.catch(()=>{})
+   for(const [stream,loading] of downloads)if(stream.name.startsWith('flow-assembly-'))await loading.gates[loading.gates.length-1].promise.catch(()=>{})
   }
   const {bytes,gates}=begin(c)
   if(m.prefetch)return true

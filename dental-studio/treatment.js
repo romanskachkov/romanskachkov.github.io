@@ -1,3 +1,12 @@
+async function fetchMotion(path,options){
+ try{
+  const response=await fetch(path,options)
+  if(response.status<500)return response
+ }catch{}
+ await new Promise(resolve=>setTimeout(resolve,380))
+ return fetch(path,{...options,cache:'reload'})
+}
+motionChoice.apply()
 // A file contains unchanged WebPs in playback order. Resolve each frame group as
 // its bytes arrive, so the first pose needn't wait for the rest of the download.
 const motionBank=(()=>{
@@ -5,7 +14,7 @@ const motionBank=(()=>{
  async function read(file,rows,tasks){
   let done=0
   try{
-   const res=await fetch(file)
+   const res=await fetchMotion(file)
    if(!res.ok)throw Error(file)
    const reader=res.body?.getReader(), chunks=[]
    let total=0,base=0
@@ -63,7 +72,7 @@ const motionBank=(()=>{
 ;
 const one = s => document.querySelector(s)
 const all = s => document.querySelectorAll(s)
-const motion = matchMedia('(prefers-reduced-motion: reduce)')
+const motion = motionChoice.media
 const header = one('header')
 const menu = one('#menu')
 
@@ -136,7 +145,7 @@ if (options.length) {
 }
 
 if (options.length) {
-  document.querySelectorAll('nav a[href^="treatment.html?v=65#"]').forEach(a => a.addEventListener('click', e=>{
+  document.querySelectorAll('nav a[href^="treatment.html?v=66#"]').forEach(a => a.addEventListener('click', e=>{
     if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return
     e.preventDefault()
     choose(a.hash.slice(1))
@@ -160,7 +169,7 @@ if(options.length){
  const $$=s=>Array.from(document.querySelectorAll(s))
  const clamp=x=>Math.max(0,Math.min(x,1))
  const ease=x=>clamp(x)**2*(3-2*clamp(x))
- const low=matchMedia('(prefers-reduced-motion: reduce)')
+ const low=motionChoice.media
  const reveal=new IntersectionObserver(entries=>entries.forEach(e=>{
    if (e.isIntersecting) { e.target.classList.remove('waiting'); reveal.unobserve(e.target) }
  }),{rootMargin:'0px 0px -4%'})
@@ -283,7 +292,17 @@ if(options.length){
 const poses=(()=>{
  let pool,serial=0,workerOK=location.protocol!=='file:'&&!!window.Worker&&!!window.createImageBitmap
  const requests=new Map()
+ function dropWorker(){
+   workerOK=false
+   pool?.terminate();pool=null
+   for(const task of requests.values()){
+     clearTimeout(task.record.guard)
+     task.basic()
+   }
+   requests.clear()
+ }
  function release(sheet){
+   clearTimeout(sheet?.guard)
    sheet?.image?.close?.();if(sheet?.tiles){for(const tile of sheet.tiles)tile.close();sheet.tiles=null}
    if(sheet?.id&&requests.delete(sheet.id))pool?.postMessage({id:sheet.id,stop:true})
  }
@@ -300,23 +319,21 @@ const poses=(()=>{
    if(workerOK){
      try{
        if(!pool){
-         pool=window.stageWorker||new Worker('poses.js?v=65');window.stageWorker=null
+         pool=window.stageWorker||new Worker('poses.js?v=66');window.stageWorker=null
          pool.onmessage=({data:{id,frames,sheet}})=>{
            const task=requests.get(id);requests.delete(id)
            if(!task){sheet?.close();frames?.forEach(t=>t.close());return}
+           clearTimeout(task.record.guard)
            if(sheet){task.record.image=sheet;task.record.decoded=true;task.notify();return}
            if(!frames){task.basic();return}
            task.record.tiles=frames;task.record.decoded=true;task.notify()
          }
-         pool.onerror=()=>{
-           workerOK=false;pool.terminate();pool=null
-           for(const req of requests.values())req.basic()
-           requests.clear()
-         }
+         pool.onerror=pool.onmessageerror=dropWorker
        }
        requests.set(record.id,{record,notify,basic})
+       record.guard=setTimeout(()=>{if(requests.has(record.id))dropWorker()},12000)
        pool.postMessage({sheet:true,id:record.id,url,w,h,cols,count})
-     }catch{requests.delete(record.id);workerOK=false;basic()}
+     }catch{if(requests.has(record.id))dropWorker();else{workerOK=false;basic()}}
    }else basic()
    return record
  }
@@ -326,7 +343,7 @@ const poses=(()=>{
  }
  const warmed=new Set()
  function prefetch(url){
-   if(navigator.connection?.saveData||warmed.has(url))return
+   if(motionChoice.save||warmed.has(url))return
    warmed.add(url)
    if(pool)pool.postMessage({prefetch:true,url})
    else motionBank.get(url).catch(()=>warmed.delete(url))
@@ -390,7 +407,7 @@ function film(canvas,dir,count,highlight=false,continuous=highlight,shadow=null)
   load(index)
   load(index+direction)
   load(index-direction)
-  const ahead=dir!=='macro'&&!navigator.connection?.saveData?2:1
+  const ahead=dir!=='macro'&&!motionChoice.save?2:1
   if(ahead>1)load(index+direction*2)
   for(const j of frames.keys()){
     const d=(j-index)*direction
@@ -401,7 +418,7 @@ function film(canvas,dir,count,highlight=false,continuous=highlight,shadow=null)
  draw.warm=pose=>{
   const idx=Math.max(0,Math.round(pose))>>3
   load(idx)
-  if(!navigator.connection?.saveData)load(idx+1)
+  if(!motionChoice.save)load(idx+1)
  }
  // Prime the reverse transition while the detail view still covers it.
  draw.approachEnd=()=>{
@@ -497,7 +514,7 @@ function softShadow(image,kind){
   const ctx = canvas.getContext('2d')
   const pin = model.querySelector('.model-pin')
   const parts = [...section.querySelectorAll('.titanium-grid .part')]
-  const still = matchMedia('(prefers-reduced-motion: reduce)')
+  const still = motionChoice.media
   const width = Math.min(screen.width, innerWidth) < 700 ? 304 : 480
   const height = width * 2
   canvas.width = width
@@ -602,7 +619,7 @@ function softShadow(image,kind){
     const i=Math.floor(k),index=Math.floor(i/11)
     const img=sheet(index)
     const direction=drawn>k?-1:1
-    const leadBy=!still.matches&&!navigator.connection?.saveData&&k<117?2:1
+    const leadBy=!still.matches&&!motionChoice.save&&k<117?2:1
     if(!still.matches){
       sheet(index+direction)
       sheet(index-direction)
@@ -710,7 +727,7 @@ function softShadow(image,kind){
       current=target+((current-target)+(intermediate-target)*t)*decay
       intermediate=target+(intermediate-target)*decay
     }
-    if(target<current&&current<52&&current>0&&!navigator.connection?.saveData)window.prepareReturn?.()
+    if(target<current&&current<52&&current>0&&!motionChoice.save)window.prepareReturn?.()
     window.showIntro?.(clamp(1+current/lead),now,current!==target)
     if(isBridge()){
       if(current>-50)drawBridge(current)
@@ -719,7 +736,7 @@ function softShadow(image,kind){
   }
   // Prepare the next camera angle while the preceding scene is visible.
   function warm(next){
-    if(still.matches||navigator.connection?.saveData||!inRange)return
+    if(still.matches||motionChoice.save||!inRange)return
     if(next<=-69&&(!studioWarm||performance.now()<settleUntil))return
 
     if(!isBridge()){
@@ -808,10 +825,51 @@ seaTextures.push(...["water-implant.webp","water-crown.webp"]);
  const host=document.querySelector('[data-environment]'),canvas=host?.querySelector('.lake')
  if(!canvas)return
  const contact=host.classList.contains('evening')
- const low=matchMedia('(prefers-reduced-motion: reduce)')
+ const low=motionChoice.media
  const portrait=matchMedia('(max-width:800px) and (orientation:portrait),(max-aspect-ratio:4/5)')
  const gl=canvas.getContext('webgl',{alpha:true,antialias:false,depth:false,stencil:false,powerPreference:'low-power'})
- if(!gl)return // original still bay is always underneath
+ // Animate the original waterline in 2D if the embedded player rejects WebGL.
+ function shore(){
+  if(!canvas.isConnected)return
+  const strip=canvas.cloneNode(false),ctx=strip.getContext('2d')
+  if(!ctx)return
+  canvas.replaceWith(strip)
+  strip.dataset.renderer='coast'
+  const photo=new Image()
+  let seen=false,raf=0,W,H,left,span,prev=0
+  function run(){
+   if(!raf&&seen&&!document.hidden&&!low.matches&&photo.naturalWidth)raf=requestAnimationFrame(tick)
+  }
+  function size(){
+   const ratio=Math.min(1.5,devicePixelRatio,1920/Math.max(1,host.clientWidth))
+   W=strip.width=Math.round(host.clientWidth*ratio)
+   H=strip.height=Math.round(host.clientHeight*.27*ratio)
+   span=photo.naturalWidth*(portrait.matches?Math.min(1,host.clientWidth*photo.naturalHeight/(photo.naturalWidth*host.clientHeight)):1)
+   left=(photo.naturalWidth-span)*.78
+  }
+  function tick(now){
+   raf=0
+   if(!seen||document.hidden||low.matches)return
+   if(now-prev>=10&&W&&H){
+    prev=now
+    const h=photo.naturalHeight, t=now*.001
+    for(let y=0;y<H;y+=2){
+     const d=y/H,phase=29*Math.log(1+5*d)
+     const dx=d*(1.6*Math.sin(phase+t)+.85*Math.cos(phase*1.87-t*1.34))
+     const dy=d*(1-d)*(.0039*Math.cos(phase*.83-t*.71)+.0024*Math.sin(phase*1.24+t*1.26))
+     ctx.drawImage(photo,left,(.730+.270*d+dy)*h,span,h*.54/H,dx-3,y,W+6,2)
+    }
+   }
+   run()
+  }
+  photo.onload=()=>{size();new ResizeObserver(size).observe(host);run()}
+  photo.src=host.dataset.environment
+  new IntersectionObserver(([e])=>{seen=e.isIntersecting;run()}).observe(strip)
+  document.addEventListener('visibilitychange',run)
+  low.addEventListener('change',()=>{if(low.matches)ctx.clearRect(0,0,W,H);else run()})
+ }
+ if(!gl)return shore()
+
  const vertex=`
  attribute vec2 position;
  varying vec2 uv;
@@ -952,7 +1010,7 @@ seaTextures.push(...["water-implant.webp","water-crown.webp"]);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img)
  })).then(()=>linked).then(()=>{
-   if(!bind()){canvas.hidden=true;return}
+   if(!bind())return shore()
    ready=true
    gl.uniform1i(loc.coast,0);gl.uniform1i(loc.slope,1)
    canvas.dataset.renderer='waves'
@@ -963,8 +1021,8 @@ seaTextures.push(...["water-implant.webp","water-crown.webp"]);
     document.addEventListener('visibilitychange',resume)
     low.addEventListener('change',resume);resume()
    }
- }).catch(()=>canvas.hidden=true)
- canvas.addEventListener('webglcontextlost',()=>{ready=false;canvas.hidden=true})
+ }).catch(shore)
+ canvas.addEventListener('webglcontextlost',()=>{ready=false;shore()})
 })()
 
 ;
@@ -973,7 +1031,7 @@ seaTextures.push(...["water-implant.webp","water-crown.webp"]);
  const cut=x=>Math.max(0,Math.min(x,1))
  const ease=x=>cut(x)**2*(3-2*cut(x))
  const narrow=matchMedia('(max-width:800px) and (orientation:portrait),(max-aspect-ratio:4/5)')
- const reduced=matchMedia('(prefers-reduced-motion:reduce)')
+ const reduced=motionChoice.media
  if(!$('.ocean')){
   let leaving=false
   for(const card of document.querySelectorAll('.slide'))card.addEventListener('click',e=>{
@@ -1062,11 +1120,11 @@ seaTextures.push(...["water-implant.webp","water-crown.webp"]);
  const lake=window.lagoon
  let warmTimer=0,resizeFrame=0,enter=null,titleMove=null
  function primeOther(){
-   if(topic<0||intro>.02||reduced.matches||navigator.connection?.saveData||document.hidden)return
+   if(topic<0||intro>.02||reduced.matches||motionChoice.save||document.hidden)return
    idle[1-topic].draw.prime()
  }
  function prepareScroll(){
-   if(visible&&intro===0&&!reduced.matches&&!navigator.connection?.saveData){
+   if(visible&&intro===0&&!reduced.matches&&!motionChoice.save){
      roll[topic].warm(0)
 
    }
@@ -1152,7 +1210,7 @@ seaTextures.push(...["water-implant.webp","water-crown.webp"]);
   const dim=side+(endSide-side)*u
   focus.style.transform='translate(-50%,-50%) translate3d('+shiftX+'px,'+shiftY+'px,0) scale('+(dim/side)+')'
   // Load the resting pose before the camera returns to the water.
-  if(intro>.24&&intro<.4&&returning&&!still&&!navigator.connection?.saveData)idle[topic].draw.prime()
+  if(intro>.24&&intro<.4&&returning&&!still&&!motionChoice.save)idle[topic].draw.prime()
   const free=intro<(topic?.22:.09)&&!still
   if(intro>.42&&idle[topic].canvas.classList.contains('live')){
    idle[topic].phase=0
@@ -1277,7 +1335,7 @@ seaTextures.push(...["water-implant.webp","water-crown.webp"]);
 
 ;
 ;(()=>{
- const $=s=>document.querySelector(s),low=matchMedia('(prefers-reduced-motion:reduce)')
+ const $=s=>document.querySelector(s),low=motionChoice.media
  const fine=matchMedia('(hover:hover) and (pointer:fine)')
  const tool=document.createElement('div')
  tool.className='instrument'
@@ -1388,7 +1446,7 @@ seaTextures.push(...["water-implant.webp","water-crown.webp"]);
   }
   // Decode the first pose just before the card enters, but never animate it offscreen.
   new IntersectionObserver(([e])=>{
-    if(e.isIntersecting&&!low.matches&&!navigator.connection?.saveData){
+    if(e.isIntersecting&&!low.matches&&!motionChoice.save){
       // Composite one full-resolution pose and its shadow before first exposure.
       const pose=(1-Math.cos(elapsed*(i?.00096:.00112)+i*1.4))*23.5
       if(!vis)filmFrame(pose)
@@ -1435,7 +1493,7 @@ if(location.hash==='#prices' && performance.getEntriesByType('navigation')[0]?.t
 ;
 ;(()=>{
  const $=s=>document.querySelector(s)
- const quiet=matchMedia('(prefers-reduced-motion:reduce)')
+ const quiet=motionChoice.media
  const root=$('#reviews'), stage=$('.voice-stage'), stack=$('.voice-stack')
  const entries=[...stack.querySelectorAll('figure')], nav=$('.voice-nav')
  const quote=$('.voice-stage>.quote-art')
@@ -1508,7 +1566,7 @@ if(location.hash==='#prices' && performance.getEntriesByType('navigation')[0]?.t
 ;
 ;(()=>{
  const $=s=>document.querySelector(s)
- const reduce=matchMedia('(prefers-reduced-motion: reduce)')
+ const reduce=motionChoice.media
  function show(dialog){
    dialog.showModal()
    dialog.scrollTop=0
@@ -1542,10 +1600,10 @@ if(location.hash==='#prices' && performance.getEntriesByType('navigation')[0]?.t
  if(!root)return
  const art=root.querySelector('.quote-art'),quote=art.querySelector('canvas'),ctx=quote.getContext('2d')
  const cast=softShadow(quote,'quote')
- const silent=matchMedia('(prefers-reduced-motion: reduce)')
+ const silent=motionChoice.media
  const frames=new Map,w=quote.width,h=quote.height
  const cycle=2*Math.PI,dialog=document.querySelector('#story')
- const reduced=()=>silent.matches||navigator.connection?.saveData
+ const reduced=()=>silent.matches||motionChoice.save
  let active=false,timer=0,previous=0,clock=0,due=0,painted=false
  function requestFrame(i){
    if(i<0||i>48||frames.has(i))return

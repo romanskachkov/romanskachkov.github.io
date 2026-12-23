@@ -1,3 +1,12 @@
+async function fetchMotion(path,options){
+ try{
+  const response=await fetch(path,options)
+  if(response.status<500)return response
+ }catch{}
+ await new Promise(resolve=>setTimeout(resolve,380))
+ return fetch(path,{...options,cache:'reload'})
+}
+motionChoice.apply()
 // A file contains unchanged WebPs in playback order. Resolve each frame group as
 // its bytes arrive, so the first pose needn't wait for the rest of the download.
 const motionBank=(()=>{
@@ -5,7 +14,7 @@ const motionBank=(()=>{
  async function read(file,rows,tasks){
   let done=0
   try{
-   const res=await fetch(file)
+   const res=await fetchMotion(file)
    if(!res.ok)throw Error(file)
    const reader=res.body?.getReader(), chunks=[]
    let total=0,base=0
@@ -63,7 +72,7 @@ const motionBank=(()=>{
 ;
 const one = s => document.querySelector(s)
 const all = s => document.querySelectorAll(s)
-const motion = matchMedia('(prefers-reduced-motion: reduce)')
+const motion = motionChoice.media
 const header = one('header')
 const menu = one('#menu')
 
@@ -156,7 +165,7 @@ if(options.length){
 
 ;
 ;(()=>{
- const $=s=>document.querySelector(s),low=matchMedia('(prefers-reduced-motion:reduce)')
+ const $=s=>document.querySelector(s),low=motionChoice.media
  const fine=matchMedia('(hover:hover) and (pointer:fine)')
  const tool=document.createElement('div')
  tool.className='instrument'
@@ -263,7 +272,7 @@ if(options.length){
   }
   // Decode the first pose just before the card enters, but never animate it offscreen.
   new IntersectionObserver(([e])=>{
-    if(e.isIntersecting&&!low.matches&&!navigator.connection?.saveData){
+    if(e.isIntersecting&&!low.matches&&!motionChoice.save){
       filmFrame.warm((1-Math.cos(elapsed*(i?.00096:.00112)+i*1.4))*23.5)
     }else if(!vis)filmFrame.clear()
   },{rootMargin:print?'550px':'435px'}).observe(card)
@@ -288,10 +297,51 @@ const seaTextures=["water-slope.webp"];
  const host=document.querySelector('[data-environment]'),canvas=host?.querySelector('.lake')
  if(!canvas)return
  const contact=host.classList.contains('evening')
- const low=matchMedia('(prefers-reduced-motion: reduce)')
+ const low=motionChoice.media
  const portrait=matchMedia('(max-width:800px) and (orientation:portrait),(max-aspect-ratio:4/5)')
  const gl=canvas.getContext('webgl',{alpha:true,antialias:false,depth:false,stencil:false,powerPreference:'low-power'})
- if(!gl)return // original still bay is always underneath
+ // Animate the original waterline in 2D if the embedded player rejects WebGL.
+ function shore(){
+  if(!canvas.isConnected)return
+  const strip=canvas.cloneNode(false),ctx=strip.getContext('2d')
+  if(!ctx)return
+  canvas.replaceWith(strip)
+  strip.dataset.renderer='coast'
+  const photo=new Image()
+  let seen=false,raf=0,W,H,left,span,prev=0
+  function run(){
+   if(!raf&&seen&&!document.hidden&&!low.matches&&photo.naturalWidth)raf=requestAnimationFrame(tick)
+  }
+  function size(){
+   const ratio=Math.min(1.5,devicePixelRatio,1920/Math.max(1,host.clientWidth))
+   W=strip.width=Math.round(host.clientWidth*ratio)
+   H=strip.height=Math.round(host.clientHeight*.27*ratio)
+   span=photo.naturalWidth*(portrait.matches?Math.min(1,host.clientWidth*photo.naturalHeight/(photo.naturalWidth*host.clientHeight)):1)
+   left=(photo.naturalWidth-span)*.78
+  }
+  function tick(now){
+   raf=0
+   if(!seen||document.hidden||low.matches)return
+   if(now-prev>=10&&W&&H){
+    prev=now
+    const h=photo.naturalHeight, t=now*.001
+    for(let y=0;y<H;y+=2){
+     const d=y/H,phase=29*Math.log(1+5*d)
+     const dx=d*(1.6*Math.sin(phase+t)+.85*Math.cos(phase*1.87-t*1.34))
+     const dy=d*(1-d)*(.0039*Math.cos(phase*.83-t*.71)+.0024*Math.sin(phase*1.24+t*1.26))
+     ctx.drawImage(photo,left,(.730+.270*d+dy)*h,span,h*.54/H,dx-3,y,W+6,2)
+    }
+   }
+   run()
+  }
+  photo.onload=()=>{size();new ResizeObserver(size).observe(host);run()}
+  photo.src=host.dataset.environment
+  new IntersectionObserver(([e])=>{seen=e.isIntersecting;run()}).observe(strip)
+  document.addEventListener('visibilitychange',run)
+  low.addEventListener('change',()=>{if(low.matches)ctx.clearRect(0,0,W,H);else run()})
+ }
+ if(!gl)return shore()
+
  const vertex=`
  attribute vec2 position;
  varying vec2 uv;
@@ -434,7 +484,7 @@ const seaTextures=["water-slope.webp"];
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img)
  })).then(()=>linked).then(()=>{
-   if(!bind()){canvas.hidden=true;return}
+   if(!bind())return shore()
    ready=true
    gl.uniform1i(loc.coast,0);gl.uniform1i(loc.slope,1)
    canvas.dataset.renderer='waves'
@@ -445,6 +495,6 @@ const seaTextures=["water-slope.webp"];
     document.addEventListener('visibilitychange',resume)
     low.addEventListener('change',resume);resume()
    }
- }).catch(()=>canvas.hidden=true)
- canvas.addEventListener('webglcontextlost',()=>{ready=false;canvas.hidden=true})
+ }).catch(shore)
+ canvas.addEventListener('webglcontextlost',()=>{ready=false;shore()})
 })()

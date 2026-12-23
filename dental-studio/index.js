@@ -1,3 +1,12 @@
+async function fetchMotion(path,options){
+ try{
+  const response=await fetch(path,options)
+  if(response.status<500)return response
+ }catch{}
+ await new Promise(resolve=>setTimeout(resolve,380))
+ return fetch(path,{...options,cache:'reload'})
+}
+motionChoice.apply()
 // A file contains unchanged WebPs in playback order. Resolve each frame group as
 // its bytes arrive, so the first pose needn't wait for the rest of the download.
 const motionBank=(()=>{
@@ -5,7 +14,7 @@ const motionBank=(()=>{
  async function read(file,rows,tasks){
   let done=0
   try{
-   const res=await fetch(file)
+   const res=await fetchMotion(file)
    if(!res.ok)throw Error(file)
    const reader=res.body?.getReader(), chunks=[]
    let total=0,base=0
@@ -63,7 +72,7 @@ const motionBank=(()=>{
 ;
 const one = s => document.querySelector(s)
 const all = s => document.querySelectorAll(s)
-const motion = matchMedia('(prefers-reduced-motion: reduce)')
+const motion = motionChoice.media
 const header = one('header')
 const menu = one('#menu')
 
@@ -136,7 +145,7 @@ if (options.length) {
 }
 
 if (options.length) {
-  document.querySelectorAll('nav a[href^="treatment.html?v=65#"]').forEach(a => a.addEventListener('click', e=>{
+  document.querySelectorAll('nav a[href^="treatment.html?v=66#"]').forEach(a => a.addEventListener('click', e=>{
     if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return
     e.preventDefault()
     choose(a.hash.slice(1))
@@ -177,10 +186,10 @@ const heroPainted=new Promise(resolve=>{
  const small=innerWidth<=720,stillURL='twin-still.webp'
  const source=''+(small?'prism-m60':'prism60')+'.mp4'
  const fallback='twin'+(small?'-small':'')+'.webp'
- const quiet=matchMedia('(prefers-reduced-motion: reduce)')
+ const quiet=motionChoice.media
  const optical=window.optics={polish:1.12,x:.5,y:.5,r:0}
  // One decoder for the whole loop. Never swap sources mid-turn on slow links.
- const save=!!navigator.connection?.saveData
+ const save=!!motionChoice.save
  let gl,program,tex,scan,progress,parallel,visible=true,running=false,failed=false,af=0,ready=false,last=0,timeout
  const setPictures=url=>{for(const img of images)if(img.getAttribute('src')!==url)img.src=url}
  function stop(){
@@ -256,10 +265,18 @@ const heroPainted=new Promise(resolve=>{
   gl.viewport(0,0,layer.width,layer.height)
   return true
  }
- let uploadedTime=-1
+ let uploadedTime=-1, advancedAt=0, lastCheck=-1
+ // Some in-app players accept play() but never advance their clock.
+ function watch(t){
+   if(v.currentTime!==lastCheck){lastCheck=v.currentTime;advancedAt=t;return}
+   if(!advancedAt){advancedAt=t;return}
+   if(t-advancedAt>(v.readyState>=2?1450:4800))backup()
+ }
  function paint(t){
   af=0
   if(!running)return
+  watch(t)
+  if(failed)return
   if(!tex){
    if(parallel&&!gl.getProgramParameter(program,parallel.COMPLETION_STATUS_KHR)){af=requestAnimationFrame(paint);return}
    if(!bindProgram())return backup()
@@ -295,13 +312,19 @@ const heroPainted=new Promise(resolve=>{
 
   try{
    if(!gl&&!prepare())return backup()
-   running=true
+   advancedAt=0;running=true
    if(!ready)timeout=setTimeout(backup,10000)
-   v.play().catch(e=>{if(running&&e.name!=='AbortError')backup()})
+   v.play().catch(e=>{if(running&&e.name!=='AbortError'&&!document.hidden)backup()})
    af=requestAnimationFrame(paint)
   }catch{backup()}
  }
  optical.sync=sync
+ function resume(){
+   if(!running||!v.paused||failed||document.hidden)return
+   v.play().catch(()=>{if(running&&!document.hidden)backup()})
+ }
+ document.addEventListener('pointerdown',resume,{passive:true})
+ document.addEventListener('keydown',resume)
  quiet.addEventListener('change',sync)
  document.addEventListener('visibilitychange',sync)
  addEventListener('pageshow',sync)
@@ -316,7 +339,7 @@ const heroPainted=new Promise(resolve=>{
  const $$=s=>Array.from(document.querySelectorAll(s))
  const clamp=x=>Math.max(0,Math.min(x,1))
  const ease=x=>clamp(x)**2*(3-2*clamp(x))
- const low=matchMedia('(prefers-reduced-motion: reduce)')
+ const low=motionChoice.media
  const reveal=new IntersectionObserver(entries=>entries.forEach(e=>{
    if (e.isIntersecting) { e.target.classList.remove('waiting'); reveal.unobserve(e.target) }
  }),{rootMargin:'0px 0px -4%'})
@@ -450,14 +473,14 @@ const heroPainted=new Promise(resolve=>{
  const cut=x=>Math.max(0,Math.min(x,1))
  const ease=x=>cut(x)**2*(3-2*cut(x))
  const narrow=matchMedia('(max-width:800px) and (orientation:portrait),(max-aspect-ratio:4/5)')
- const reduced=matchMedia('(prefers-reduced-motion:reduce)')
+ const reduced=motionChoice.media
  if(!$('.ocean')){
   // Warm the destination only when the visitor approaches the service cards.
-  if(!navigator.connection?.saveData&&!/2g/.test(navigator.connection?.effectiveType||'')){
+  if(!motionChoice.save&&!/2g/.test(navigator.connection?.effectiveType||'')){
    const near=new IntersectionObserver(([entry])=>{
     if(!entry.isIntersecting)return
     near.disconnect()
-    for(const url of ['bay.webp','treatment.html?v=65','treatment.css?v=65','treatment.js?v=65','crown.webp']){
+    for(const url of ['bay.webp','treatment.html?v=66','treatment.css?v=66','treatment.js?v=66','crown.webp']){
      const link=document.createElement('link')
      link.rel='prefetch';link.href=url;link.fetchPriority='low'
      document.head.append(link)
@@ -512,7 +535,17 @@ const heroPainted=new Promise(resolve=>{
 const poses=(()=>{
  let pool,serial=0,workerOK=location.protocol!=='file:'&&!!window.Worker&&!!window.createImageBitmap
  const requests=new Map()
+ function dropWorker(){
+   workerOK=false
+   pool?.terminate();pool=null
+   for(const task of requests.values()){
+     clearTimeout(task.record.guard)
+     task.basic()
+   }
+   requests.clear()
+ }
  function release(sheet){
+   clearTimeout(sheet?.guard)
    sheet?.image?.close?.();if(sheet?.tiles){for(const tile of sheet.tiles)tile.close();sheet.tiles=null}
    if(sheet?.id&&requests.delete(sheet.id))pool?.postMessage({id:sheet.id,stop:true})
  }
@@ -529,23 +562,21 @@ const poses=(()=>{
    if(workerOK){
      try{
        if(!pool){
-         pool=new Worker('poses.js?v=65')
+         pool=new Worker('poses.js?v=66')
          pool.onmessage=({data:{id,frames,sheet}})=>{
            const task=requests.get(id);requests.delete(id)
            if(!task){sheet?.close();frames?.forEach(t=>t.close());return}
+           clearTimeout(task.record.guard)
            if(sheet){task.record.image=sheet;task.record.decoded=true;task.notify();return}
            if(!frames){task.basic();return}
            task.record.tiles=frames;task.record.decoded=true;task.notify()
          }
-         pool.onerror=()=>{
-           workerOK=false;pool.terminate();pool=null
-           for(const req of requests.values())req.basic()
-           requests.clear()
-         }
+         pool.onerror=pool.onmessageerror=dropWorker
        }
        requests.set(record.id,{record,notify,basic})
+       record.guard=setTimeout(()=>{if(requests.has(record.id))dropWorker()},12000)
        pool.postMessage({sheet:true,id:record.id,url,w,h,cols,count})
-     }catch{requests.delete(record.id);workerOK=false;basic()}
+     }catch{if(requests.has(record.id))dropWorker();else{workerOK=false;basic()}}
    }else basic()
    return record
  }
@@ -555,7 +586,7 @@ const poses=(()=>{
  }
  const warmed=new Set()
  function prefetch(url){
-   if(navigator.connection?.saveData||warmed.has(url))return
+   if(motionChoice.save||warmed.has(url))return
    warmed.add(url)
    if(pool)pool.postMessage({prefetch:true,url})
    else motionBank.get(url).catch(()=>warmed.delete(url))
@@ -618,7 +649,7 @@ function film(canvas,dir,count,highlight=false,continuous=highlight,shadow=null)
   load(index)
   load(index+direction)
   load(index-direction)
-  const ahead=dir!=='macro'&&!navigator.connection?.saveData?2:1
+  const ahead=dir!=='macro'&&!motionChoice.save?2:1
   if(ahead>1)load(index+direction*2)
   for(const j of frames.keys()){
     const d=(j-index)*direction
@@ -629,7 +660,7 @@ function film(canvas,dir,count,highlight=false,continuous=highlight,shadow=null)
  draw.warm=pose=>{
   const idx=Math.max(0,Math.round(pose))>>3
   load(idx)
-  if(!navigator.connection?.saveData)load(idx+1)
+  if(!motionChoice.save)load(idx+1)
  }
  draw.clear=()=>{for(const item of frames.values())poses.release(item);frames.clear();target=last=-1}
  return draw
@@ -691,7 +722,7 @@ function softShadow(image,kind){
 
 ;
 ;(()=>{
- const $=s=>document.querySelector(s),low=matchMedia('(prefers-reduced-motion:reduce)')
+ const $=s=>document.querySelector(s),low=motionChoice.media
  const fine=matchMedia('(hover:hover) and (pointer:fine)')
  const tool=document.createElement('div')
  tool.className='instrument'
@@ -802,7 +833,7 @@ function softShadow(image,kind){
   }
   // Decode the first pose just before the card enters, but never animate it offscreen.
   heroPainted.then(()=>new IntersectionObserver(([e])=>{
-    if(e.isIntersecting&&!low.matches&&!navigator.connection?.saveData){
+    if(e.isIntersecting&&!low.matches&&!motionChoice.save){
       // Composite one full-resolution pose and its shadow before first exposure.
       const pose=(1-Math.cos(elapsed*(i?.00096:.00112)+i*1.4))*23.5
       if(!vis)filmFrame(pose)
@@ -826,7 +857,7 @@ function softShadow(image,kind){
 ;
 ;(()=>{
  const $=s=>document.querySelector(s)
- const quiet=matchMedia('(prefers-reduced-motion:reduce)')
+ const quiet=motionChoice.media
  const root=$('#reviews'), stage=$('.voice-stage'), stack=$('.voice-stack')
  const entries=[...stack.querySelectorAll('figure')], nav=$('.voice-nav')
  const quote=$('.voice-stage>.quote-art')
@@ -899,7 +930,7 @@ function softShadow(image,kind){
 ;
 ;(()=>{
  const $=s=>document.querySelector(s)
- const reduce=matchMedia('(prefers-reduced-motion: reduce)')
+ const reduce=motionChoice.media
  function show(dialog){
    dialog.showModal()
    dialog.scrollTop=0
@@ -933,10 +964,10 @@ function softShadow(image,kind){
  if(!root)return
  const art=root.querySelector('.quote-art'),quote=art.querySelector('canvas'),ctx=quote.getContext('2d')
  const cast=softShadow(quote,'quote')
- const silent=matchMedia('(prefers-reduced-motion: reduce)')
+ const silent=motionChoice.media
  const frames=new Map,w=quote.width,h=quote.height
  const cycle=2*Math.PI,dialog=document.querySelector('#story')
- const reduced=()=>silent.matches||navigator.connection?.saveData
+ const reduced=()=>silent.matches||motionChoice.save
  let active=false,timer=0,previous=0,clock=0,due=0,painted=false
  function requestFrame(i){
    if(i<0||i>48||frames.has(i))return
