@@ -563,9 +563,13 @@ nav a{white-space:nowrap}
 .instrument{display:none}
 @media(hover:hover) and (pointer:fine){
  html.with-tool,html.with-tool *{cursor:none!important}
- .with-tool .instrument{display:block;pointer-events:none;position:fixed;inset:0 auto auto 0;z-index:999;width:24px;height:40px;will-change:transform}
- .reflector{position:absolute;inset:0;transform-origin:39% 21%;background:url(mirror.svg) center/contain no-repeat;filter:drop-shadow(1px 1px 1px #00162d54);transition:scale .28s,rotate .28s,opacity .3s}
- .reflector:before{content:'';position:absolute;top:4.2%;left:16%;width:46%;height:34%;border-radius:50%;rotate:24deg;background:linear-gradient(112deg,transparent 34%,white 46%,#e8fdff66 49%,transparent 56%) 100%/340% 100%;animation:polish 3.4s infinite ease-in-out}
+ .with-tool .instrument{opacity:1}
+ .instrument{display:block;opacity:0;pointer-events:none;position:fixed;inset:0 auto auto 0;z-index:999;width:24px;height:40px;will-change:transform}
+ .reflector{will-change:opacity,transform;position:absolute;inset:0;transform-origin:39% 21%;transition:scale .28s,rotate .28s,opacity .3s}
+ /* Cache the mirror and its shadow separately from the moving highlight. */
+ .reflector:after{content:'';position:absolute;inset:0;background:url(mirror.svg) center/contain no-repeat;filter:drop-shadow(1px 1px 1px #00162d54);will-change:transform}
+ .reflector:before{z-index:1;will-change:transform;content:'';position:absolute;top:4.2%;left:16%;width:46%;height:34%;border-radius:50%;rotate:24deg;background:linear-gradient(112deg,transparent 34%,white 46%,#e8fdff66 49%,transparent 56%) 100%/340% 100%;animation:polish 3.4s infinite ease-in-out}
+ html:not(.with-tool) .reflector:before{animation-play-state:paused}
  .instrument.press .reflector{scale:.82;rotate:8deg}
  .instrument.link .reflector{scale:.86;rotate:-12deg}
  .instrument.testing .reflector{opacity:0}
@@ -585,7 +589,7 @@ nav a{white-space:nowrap}
 .scan-light{width:min(56.4%,326.4px);background:radial-gradient(closest-side,transparent 74%,#a7e7ff70 80%,white 83.3%,#b4e9ff80 85%,transparent 95%)}
 .probe{width:min(47%,272px);z-index:4;border-radius:50%;border:1.4px solid #f4fcff;box-shadow:inset 0 0 0 2px #5181a388,inset 0 0 20px #9bdefe85,0 0 0 1.5px #4c768d99,0 0 22px #92dcff88}
 .probe>i{position:absolute;inset:1%;border-radius:inherit;overflow:hidden}
-.probe>i:before{content:'';position:absolute;inset:-67.5% 0;background:linear-gradient(0deg,transparent 46%,#99dcff35 48%,#faffffbd 49.7%,#5bb5f084 50.3%,transparent 51%);}
+.probe>i:before{will-change:transform;content:'';position:absolute;inset:-67.5% 0;background:linear-gradient(0deg,transparent 46%,#99dcff35 48%,#faffffbd 49.7%,#5bb5f084 50.3%,transparent 51%);}
 .gem.looking .probe>i:before{animation:inspect 1.68s ease-in-out infinite alternate}
 @media(pointer:coarse){.gem.looking .probe>i:before{animation-duration:1.02s}}
 .probe:after{content:'';position:absolute;left:50%;top:100%;height:clamp(38px,4.5vw,68px);width:5px;clip-path:polygon(25% 0,75% 0,75% 26%,100% 31%,100% 100%,0 100%,0 31%,25% 26%);transform-origin:top;rotate:-32deg;background:linear-gradient(90deg,#1e4764,#9fb5c4 22%,#fcffff 46%,#607d99 90%,#c9e2f3);border-radius:2px 2px 4px 4px;box-shadow:0 1px 3px #102a4866}
@@ -1330,6 +1334,13 @@ html:has(.folio[open]){overflow:hidden}
      font-weight:400;letter-spacing:.01em;
      text-shadow:none;
      filter:drop-shadow(0 1px 1.5px #05243990);
+     /* Keep each row's glass glyphs and shadow in one raster while the
+        outer copy translates and fades. Allow room for the optical edges. */
+     will-change:transform;
+     @supports (overflow-clip-margin:10px){
+       contain:paint;
+       overflow-clip-margin:10px;
+     }
    }
    .home .hero .assurances .pane{
      background-color:rgb(255 255 255 / 34%);
@@ -1359,7 +1370,7 @@ html:has(.folio[open]){overflow:hidden}
  .home .care .turn{will-change:transform}
  .home .hero .sky,.home .hero .tooth{will-change:transform}
  .home .hero .mist{will-change:opacity}
- .home .hero .lead{will-change:opacity,transform,translate}
+ .home .hero :is(.lead,.side,.hero-bottom){will-change:opacity,transform,translate}
  .home .hero .gem{will-change:transform}
 }
 

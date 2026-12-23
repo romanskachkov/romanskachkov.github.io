@@ -145,7 +145,7 @@ if (options.length) {
 }
 
 if (options.length) {
-  document.querySelectorAll('nav a[href^="treatment.html?v=70#"]').forEach(a => a.addEventListener('click', e=>{
+  document.querySelectorAll('nav a[href^="treatment.html?v=71#"]').forEach(a => a.addEventListener('click', e=>{
     if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return
     e.preventDefault()
     choose(a.hash.slice(1))
@@ -511,7 +511,9 @@ const heroPainted=new Promise(resolve=>{
   const k=1-Math.exp(-dt/160)
   if(Math.abs(tx-x)>.03||Math.abs(ty-y)>.03){
    x+=(tx-x)*k;y+=(ty-y)*k
-   camera()
+   // Scroll and parallax use the same camera. Commit once if their
+   // callbacks land on the same frame.
+   if(!scheduled)camera()
   }
   if(now-paint>=9.5){light(now/1000);paint=now}
   run()
@@ -535,14 +537,14 @@ const heroPainted=new Promise(resolve=>{
    const dpr=Math.min(1.25,devicePixelRatio,1440/w)
    canvas.width=w*dpr;canvas.height=h*.8*dpr
    ctx.setTransform(dpr,0,0,dpr,0,-h*.2*dpr)
-   lastT=-1;sync();run()
+   lastT=prevCopy=prevCover=-1;sync();run()
  }
  const twinLive=gem.querySelector('.twin')
- let scheduled=false
+ let scheduled=false,prevCopy=-1,prevCover=-1
  function sync(){
   scheduled=false
   const t=low.matches||travel<=0?0:clamp((scrollY-overflow)/travel)
-  if(lastT===t)return
+  if(lastT===t){camera();return}
   lastT=t
   if(covered!==(t>=.957)){
     covered=t>=.957
@@ -551,9 +553,13 @@ const heroPainted=new Promise(resolve=>{
   }
   mist.style.opacity=ease((t-.617)/.34)
   const words=1-ease((t-hold)/(.56-hold))
-  for(const el of copy){
-    el.style.opacity=words
-    el.style.translate='0 '+(-65*Math.max(0,Math.min(t,.56)-hold))+'px'
+  if(prevCopy!==words){
+    prevCopy=words
+    const shift='0 '+(-65*Math.max(0,Math.min(t,.56)-hold))+'px'
+    for(const el of copy){
+      el.style.opacity=words
+      el.style.translate=shift
+    }
   }
   const fallback=!twinLive?.classList.contains('live60')
   if(fallback){
@@ -567,8 +573,11 @@ const heroPainted=new Promise(resolve=>{
   zoom=1+.18*t
   camera();run()
   const hidden=t>.52
+  for(const link of links)if(link.inert!==hidden)link.inert=hidden
   const unveil=low.matches||travel<=0?1:ease((t-.552)/.438)
   // Restrict the camera move to the cover, not every descendant of the rail.
+  if(prevCover===unveil)return
+  prevCover=unveil
   if(!low.matches&&innerHeight>=561&&travel>0){
     body.style.transform='translate3d(0,'+((1-unveil)*60)+'svh,0)'
     body.style.borderTopLeftRadius=body.style.borderTopRightRadius=Math.max(.1,(1-unveil)*72)+'px'
@@ -576,7 +585,6 @@ const heroPainted=new Promise(resolve=>{
     body.style.transform=body.style.borderTopLeftRadius=body.style.borderTopRightRadius=''
   }
   care.style.pointerEvents=unveil<.3?'none':''
-  for(const link of links)if(link.inert!==hidden)link.inert=hidden
 
  }
  addEventListener('scroll',()=>{if(!scheduled){scheduled=true;requestAnimationFrame(sync)}},{passive:true})
@@ -600,7 +608,7 @@ const heroPainted=new Promise(resolve=>{
    const near=new IntersectionObserver(([entry])=>{
     if(!entry.isIntersecting)return
     near.disconnect()
-    for(const url of ['bay.webp','treatment.html?v=70','treatment.css?v=70','treatment.js?v=70','crown.webp']){
+    for(const url of ['bay.webp','treatment.html?v=71','treatment.css?v=71','treatment.js?v=71','crown.webp']){
      const link=document.createElement('link')
      link.rel='prefetch';link.href=url;link.fetchPriority='low'
      document.head.append(link)
@@ -682,7 +690,7 @@ const poses=(()=>{
    if(workerOK){
      try{
        if(!pool){
-         pool=new Worker('poses.js?v=70')
+         pool=new Worker('poses.js?v=71')
          pool.onmessage=({data:{id,frames,sheet}})=>{
            const task=requests.get(id);requests.delete(id)
            if(!task){sheet?.close();frames?.forEach(t=>t.close());return}
@@ -787,6 +795,16 @@ function film(canvas,dir,count,highlight=false,continuous=highlight,shadow=null)
   }
   present()
  }
+ // Only the displayed pose is needed while the card is below the fold.
+ // Start the surrounding sliding window when motion actually begins.
+ draw.stage=pose=>{
+   if(target>=0)return
+   target=pose
+   const i=Math.floor(pose)
+   load(i>>3)
+   if(i!==pose)load((i+1)>>3)
+   present()
+ }
  draw.warm=pose=>{
   const idx=Math.max(0,Math.round(pose))>>3
   load(idx)
@@ -862,11 +880,15 @@ function softShadow(image,kind){
  const root=document.documentElement,gem=$('.home .gem')
  const point={x:-1,y:-1}
  const probe=document.createElement('div'),pearl=$('.gem .pearl'),rim=$('.gem .scan-light')
+ let lensW=0,lensH=0,pointChanged=false
  let hasLiveScan=()=>false,inside=false,touch=false,timer,work=0,opened=false,began=0,from=0,r=0,mask,place=[.5,.5]
  const hide=()=>{tool.classList.remove('press','testing');root.classList.remove('with-tool');inside=false;animate()}
  function animate(){if(!work&&gem)work=requestAnimationFrame(render)}
  if(gem){
   probe.className='probe';probe.append(document.createElement('i'));gem.append(probe)
+  new ResizeObserver(([entry])=>{
+   lensW=Math.round(entry.contentRect.width);lensH=Math.round(entry.contentRect.height)
+  }).observe(gem)
   const twin=gem.querySelector('.twin')
   hasLiveScan=()=>twin.classList.contains('live60')
   const enamel=gem.querySelector('.enamel')
@@ -887,11 +909,15 @@ function softShadow(image,kind){
   work=0
 
   if(!inside&&!opened&&!r)return
-  const box=gem.getBoundingClientRect()
+  // Only read the moving target on entry or while tracking. During
+  // dismissal the lens closes at the last local position.
+  const track=inside&&(opened||pointChanged)&&scrollY<innerHeight*.16
+  pointChanged=false
+  const box=track?gem.getBoundingClientRect():null
   // The visible scanner shares the tooth's local coordinates, including camera zoom.
-  const gw=gem.clientWidth,gh=gem.clientHeight,radius=Math.min(gw*.235,136)
-  const x=(point.x-box.x)/box.width,y=(point.y-box.y)/box.height
-  const hit=inside&&scrollY<innerHeight*.16&&x>0&&y>0&&x<1&&y<1&&
+  const gw=lensW||gem.clientWidth,gh=lensH||gem.clientHeight,radius=Math.min(gw*.235,136)
+  const x=box?(point.x-box.x)/box.width:0,y=box?(point.y-box.y)/box.height:0
+  const hit=track&&x>0&&y>0&&x<1&&y<1&&
     (mask?mask[((y*160|0)*128+(x*128|0))*4+3]>55:((x-.5)/.4)**2+((y-.5)/.45)**2<1)
   if(!hit&&!opened&&!r)return
   if(hit)place=[x,y]
@@ -920,6 +946,7 @@ function softShadow(image,kind){
   if(opened||r)animate()
  }
  function update(e){
+  pointChanged=true
   point.x=e.clientX;point.y=e.clientY
   touch=e.pointerType==='touch'
   inside=!e.target.closest('a,button,header')&&!!e.target.closest('.hero')
@@ -973,10 +1000,16 @@ function softShadow(image,kind){
     if(e.isIntersecting&&!low.matches&&!motionChoice.save){
       // Composite one full-resolution pose and its shadow before first exposure.
       const pose=(1-Math.cos(elapsed*(i?.00096:.00112)+i*1.4))*23.5
-      if(!vis)filmFrame(pose)
+      if(!vis)filmFrame.stage(pose)
       else filmFrame.warm(pose)
     }else if(!vis)filmFrame.clear()
   },{rootMargin:print?'1370px':'1250px'}).observe(card))
+  // Request the neighbouring poses only on approach. No additional
+  // animation loop while these cards are outside the viewport.
+  new IntersectionObserver(([e])=>{
+    if(!e.isIntersecting||low.matches||motionChoice.save)return
+    filmFrame.warm((1-Math.cos(elapsed*(i?.00096:.00112)+i*1.4))*23.5)
+  },{rootMargin:'170px'}).observe(card)
   new IntersectionObserver(([e])=>{vis=e.isIntersecting;last=0;start()},{rootMargin:'24px'}).observe(card)
   low.addEventListener('change',start);document.addEventListener('visibilitychange',start)
   document.querySelector('#story')?.addEventListener('close',()=>{last=0;start()})
